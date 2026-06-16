@@ -1,0 +1,4139 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Load Planner Pro</title>
+    <style>
+/* ============================================
+   FOOTBALL LOAD PLANNER PRO — styles.css
+   Theme: Dark professional (Hudl / Kitman Labs)
+   ============================================ */
+
+/* ---- Variables ---- */
+:root {
+  --bg: #0f1117;
+  --bg2: #161b27;
+  --bg3: #1e2535;
+  --bg4: #252d40;
+  --border: #2a3349;
+  --text: #e8ecf4;
+  --text-muted: #8892ab;
+  --blue: #3b82f6;
+  --blue-dark: #1d4ed8;
+  --green: #22c55e;
+  --green-dark: #15803d;
+  --orange: #f97316;
+  --orange-dark: #c2410c;
+  --red: #ef4444;
+  --red-dark: #b91c1c;
+  --purple: #a855f7;
+  --teal: #14b8a6;
+  --yellow: #eab308;
+  --sidebar-w: 220px;
+  --sidebar-w-collapsed: 64px;
+  --header-h: 60px;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 2px 12px rgba(0,0,0,.35);
+  --transition: .2s ease;
+}
+
+/* ---- Reset ---- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  display: flex;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+a { color: var(--blue); text-decoration: none; }
+ul { list-style: none; }
+button { cursor: pointer; border: none; outline: none; }
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  background: var(--bg4);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .5rem .75rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+textarea { resize: vertical; }
+select { appearance: auto; }
+canvas { max-width: 100%; }
+
+/* ============================================
+   SIDEBAR
+   ============================================ */
+#sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 200;
+  transition: width var(--transition);
+  overflow: hidden;
+}
+#sidebar.collapsed { width: var(--sidebar-w-collapsed); }
+#sidebar.collapsed .sidebar-brand .brand-text,
+#sidebar.collapsed .nav-item span,
+#sidebar.collapsed .sidebar-footer #sync-label { display: none; }
+#sidebar.collapsed .nav-item { justify-content: center; padding: .75rem 0; }
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem .75rem;
+  border-bottom: 1px solid var(--border);
+  min-height: 60px;
+}
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  overflow: hidden;
+}
+.brand-icon {
+  color: var(--blue);
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-weight: 700;
+  font-size: .95rem;
+  white-space: nowrap;
+}
+.brand-sub {
+  font-size: .7rem;
+  color: var(--blue);
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+#sidebar-toggle {
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .9rem;
+  padding: .3rem;
+  flex-shrink: 0;
+  transition: color var(--transition);
+}
+#sidebar-toggle:hover { color: var(--text); }
+
+.nav-menu { flex: 1; padding: .5rem 0; overflow-y: auto; overflow-x: hidden; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem 1rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  margin: .1rem .5rem;
+  transition: background var(--transition), color var(--transition);
+  white-space: nowrap;
+  font-size: .88rem;
+}
+.nav-item i { font-size: 1rem; min-width: 20px; text-align: center; flex-shrink: 0; }
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: linear-gradient(90deg, rgba(59,130,246,.25) 0%, transparent 100%); color: var(--blue); font-weight: 600; }
+
+.sidebar-footer {
+  padding: .75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+.sync-status.online .fa-circle { color: var(--green); }
+.sync-status.offline .fa-circle { color: var(--text-muted); }
+.sync-status.syncing .fa-circle { color: var(--yellow); animation: pulse 1s infinite; }
+
+/* ============================================
+   MAIN CONTENT
+   ============================================ */
+#main-content {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: margin-left var(--transition);
+}
+#sidebar.collapsed ~ #main-content { margin-left: var(--sidebar-w-collapsed); }
+
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  height: var(--header-h);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 1rem; }
+.header-left h1 { font-size: 1.1rem; font-weight: 700; }
+.section-sub { font-size: .78rem; color: var(--text-muted); }
+.header-right { display: flex; align-items: center; gap: .75rem; }
+#mobile-menu-btn { background: transparent; color: var(--text-muted); font-size: 1.1rem; display: none; }
+
+.ai-badge {
+  background: var(--orange);
+  color: white;
+  border-radius: 20px;
+  padding: .2rem .5rem;
+  font-size: .75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+.club-tag {
+  background: var(--bg4);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: .25rem .75rem;
+  font-size: .78rem;
+  color: var(--text-muted);
+}
+
+/* ============================================
+   CONTENT SECTIONS
+   ============================================ */
+.content-section {
+  display: none;
+  padding: 1.5rem;
+  flex: 1;
+  animation: fadeIn .2s ease;
+}
+.content-section.active { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.section-toolbar {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+.spacer { flex: 1; }
+
+/* ============================================
+   CARDS & GRID
+   ============================================ */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.kpi-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--blue);
+}
+.kpi-icon {
+  width: 42px; height: 42px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.kpi-icon.blue { background: rgba(59,130,246,.15); color: var(--blue); }
+.kpi-icon.green { background: rgba(34,197,94,.15); color: var(--green); }
+.kpi-icon.orange { background: rgba(249,115,22,.15); color: var(--orange); }
+.kpi-icon.purple { background: rgba(168,85,247,.15); color: var(--purple); }
+.kpi-icon.teal { background: rgba(20,184,166,.15); color: var(--teal); }
+.kpi-icon.red { background: rgba(239,68,68,.15); color: var(--red); }
+
+.kpi-label { font-size: .72rem; color: var(--text-muted); display: block; }
+.kpi-value { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.acr-badge {
+  position: absolute;
+  top: .5rem; right: .5rem;
+  font-size: .65rem;
+  font-weight: 700;
+  padding: .15rem .4rem;
+  border-radius: 4px;
+}
+.acr-badge.green { background: rgba(34,197,94,.2); color: var(--green); }
+.acr-badge.orange { background: rgba(249,115,22,.2); color: var(--orange); }
+.acr-badge.red { background: rgba(239,68,68,.2); color: var(--red); }
+
+/* Charts Grid */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.chart-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+.chart-card.span-2 { grid-column: span 2; }
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .75rem;
+}
+.chart-header h3 { font-size: .9rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.chart-card canvas { max-height: 220px; }
+
+/* Bottom Grid */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.alert-panel, .microcycle-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.alert-panel h3, .microcycle-panel h3 {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.no-data-msg { color: var(--text-muted); font-size: .85rem; font-style: italic; text-align: center; padding: 1rem; }
+
+/* Alerts */
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .6rem .75rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: .5rem;
+  font-size: .83rem;
+}
+.alert-item.green { background: rgba(34,197,94,.08); border-left: 3px solid var(--green); }
+.alert-item.orange { background: rgba(249,115,22,.08); border-left: 3px solid var(--orange); }
+.alert-item.red { background: rgba(239,68,68,.08); border-left: 3px solid var(--red); }
+.alert-item i { margin-top: .1rem; }
+
+/* Microcycle View */
+.microcycle-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: .4rem;
+}
+.mc-day {
+  background: var(--bg3);
+  border-radius: var(--radius-sm);
+  padding: .5rem .4rem;
+  text-align: center;
+  font-size: .72rem;
+  border: 1px solid var(--border);
+}
+.mc-day.has-session { border-color: var(--blue); background: rgba(59,130,246,.08); }
+.mc-day.has-match { border-color: var(--red); background: rgba(239,68,68,.08); }
+.mc-day.today { border-color: var(--green); background: rgba(34,197,94,.08); }
+.mc-day-name { font-weight: 700; color: var(--text-muted); display: block; margin-bottom: .3rem; }
+.mc-day-load { color: var(--blue); font-weight: 600; }
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .5rem 1rem; border-radius: var(--radius-sm);
+  font-size: .85rem; font-weight: 600;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-primary { background: var(--blue); color: white; }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-secondary { background: var(--bg4); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--bg3); border-color: var(--blue); color: var(--blue); }
+.btn-danger { background: var(--red); color: white; }
+.btn-danger:hover { background: var(--red-dark); }
+.btn-ghost { background: transparent; color: var(--text-muted); }
+.btn-ghost:hover { color: var(--text); background: var(--bg3); }
+.btn-sm { padding: .3rem .6rem; font-size: .78rem; }
+
+/* ============================================
+   FORMS
+   ============================================ */
+.form-group { display: flex; flex-direction: column; gap: .35rem; }
+.form-group label { font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.form-control { width: 100%; }
+.form-control.mini { width: auto; min-width: 100px; padding: .3rem .5rem; font-size: .8rem; }
+.form-control.search-box { max-width: 260px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.form-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+.mt-sm { margin-top: .5rem; }
+.mt-md { margin-top: 1rem; }
+.mb-md { margin-bottom: 1rem; }
+
+.input-with-btn { display: flex; gap: .3rem; }
+.input-with-btn input { flex: 1; }
+
+fieldset.fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .9rem 1rem;
+  margin-top: .75rem;
+}
+fieldset.fieldset legend {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: 0 .4rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+/* Calc rows */
+.calc-row {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: .75rem;
+}
+.calc-chip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .4rem .7rem;
+  font-size: .78rem;
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  flex: 1;
+  min-width: 90px;
+}
+.calc-chip span { color: var(--text-muted); font-size: .7rem; }
+.calc-chip strong { font-size: .95rem; color: var(--text); }
+.calc-chip.highlight { border-color: var(--blue); background: rgba(59,130,246,.08); }
+.calc-chip.highlight strong { color: var(--blue); }
+.calc-chip.large { flex: 2; }
+
+/* RPE Slider */
+.rpe-container { display: flex; align-items: center; gap: .75rem; }
+.rpe-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg4);
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.rpe-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--blue);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+}
+.rpe-badge {
+  background: var(--blue);
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background var(--transition);
+}
+.rpe-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: .65rem;
+  color: var(--text-muted);
+  margin-top: .25rem;
+}
+
+/* Theme grid */
+.theme-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .4rem;
+}
+.theme-btn {
+  background: var(--bg4);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: .3rem .75rem;
+  font-size: .78rem;
+  transition: all var(--transition);
+}
+.theme-btn:hover { border-color: var(--blue); color: var(--blue); }
+.theme-btn.active { background: rgba(59,130,246,.15); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.theme-btn.custom { border-style: dashed; }
+
+/* ─── Durée détail panel ─────────────────────────── */
+.duree-detail-panel {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .75rem 1rem;
+  margin-top: .75rem;
+}
+.duree-panel-header {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: .55rem;
+}
+.duree-panel-body { display: flex; flex-direction: column; gap: .3rem; }
+.duree-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .82rem;
+}
+.duree-type {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  min-width: 88px;
+}
+.duree-formula {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex: 1;
+}
+.duree-op {
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--blue);
+  min-width: 14px;
+  text-align: center;
+}
+.duree-total-bloc {
+  font-size: .82rem;
+  color: var(--text-muted);
+}
+.duree-total-bloc strong {
+  color: var(--green);
+  font-size: 1rem;
+  margin-left: .25rem;
+}
+.duree-meta {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: .55rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border);
+  font-size: .73rem;
+  color: var(--text-muted);
+}
+.duree-meta strong { color: var(--text); margin-left: .15rem; }
+
+/* ─── UA panel (method cards) ───────────────────── */
+.ua-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+  margin-top: .75rem;
+}
+.ua-card {
+  background: var(--bg3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: .75rem .9rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  opacity: .55;
+}
+.ua-card.selected {
+  opacity: 1;
+  border-color: var(--blue);
+  background: rgba(59,130,246,.08);
+}
+.ua-card:hover { opacity: 1; border-color: var(--blue); }
+.ua-card-header { margin-bottom: .4rem; }
+.ua-radio-label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  cursor: pointer;
+}
+.ua-radio-label input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--blue);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ua-card-title {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ua-card.selected .ua-card-title { color: var(--blue); }
+.ua-card-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: .2rem;
+}
+.ua-card-value.green { color: var(--green); }
+.ua-card-sub {
+  font-size: .72rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* UA retenue bar */
+.ua-retained {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(59,130,246,.06);
+  border: 1px solid rgba(59,130,246,.3);
+  border-radius: var(--radius-sm);
+  padding: .45rem .9rem;
+  margin-top: .5rem;
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+.ua-retained strong { font-size: 1.1rem; color: var(--blue); }
+
+/* AI Feedback box */
+.ai-feedback-box {
+  background: rgba(249,115,22,.08);
+  border: 1px solid var(--orange);
+  border-radius: var(--radius-sm);
+  padding: .75rem 1rem;
+  font-size: .82rem;
+  margin-top: .75rem;
+}
+.ai-feedback-box.green { background: rgba(34,197,94,.08); border-color: var(--green); }
+
+/* ============================================
+   SESSION BUILDER
+   ============================================ */
+.builder-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.session-info-panel h3, .session-exercises-panel h3 {
+  font-size: .95rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.panel-actions { display: flex; gap: .5rem; }
+
+.session-exercises-drop {
+  min-height: 200px;
+  background: var(--bg3);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.session-exercise-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  cursor: grab;
+}
+.session-exercise-item:active { cursor: grabbing; opacity: .7; }
+.session-exercise-item.dragging { opacity: .4; }
+.sei-handle { color: var(--text-muted); cursor: grab; }
+.sei-info { flex: 1; }
+.sei-name { font-weight: 600; font-size: .88rem; }
+.sei-meta { font-size: .74rem; color: var(--text-muted); margin-top: .15rem; }
+.sei-load { font-weight: 700; color: var(--blue); font-size: .9rem; white-space: nowrap; }
+.sei-remove { background: transparent; color: var(--text-muted); font-size: .9rem; padding: .2rem; }
+.sei-remove:hover { color: var(--red); }
+
+.session-summary {
+  display: flex;
+  gap: .75rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--border);
+  margin-top: .75rem;
+  flex-wrap: wrap;
+}
+.summary-chip {
+  background: var(--bg3);
+  border-radius: var(--radius-sm);
+  padding: .4rem .75rem;
+  font-size: .8rem;
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  flex: 1;
+  min-width: 100px;
+}
+.summary-chip span { color: var(--text-muted); font-size: .7rem; }
+.summary-chip strong { font-size: .95rem; font-weight: 700; }
+
+.panel-footer {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================
+   EXERCISES
+   ============================================ */
+.exercise-layout {
+  display: grid;
+  grid-template-columns: 480px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.exercise-list-panel h3 { font-size: .95rem; font-weight: 700; margin-bottom: 1rem; }
+.items-list { display: flex; flex-direction: column; gap: .5rem; }
+.exercise-item, .session-list-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.exercise-item:hover { border-color: var(--blue); }
+.item-info { flex: 1; }
+.item-name { font-weight: 600; font-size: .88rem; }
+.item-meta { font-size: .73rem; color: var(--text-muted); margin-top: .2rem; }
+.item-load { font-weight: 700; color: var(--blue); white-space: nowrap; font-size: .88rem; }
+.item-actions { display: flex; gap: .3rem; }
+.item-actions button {
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .85rem;
+  padding: .25rem;
+  border-radius: 4px;
+  transition: color var(--transition);
+}
+.item-actions .edit-btn:hover { color: var(--blue); }
+.item-actions .delete-btn:hover { color: var(--red); }
+.item-actions .fav-btn:hover, .item-actions .fav-btn.active { color: var(--yellow); }
+.item-actions .add-to-session-btn:hover { color: var(--green); }
+
+/* ============================================
+   LOAD ANALYSIS
+   ============================================ */
+.metrics-grid-top {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.metric-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  text-align: center;
+}
+.metric-label { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .35rem; }
+.metric-value { font-size: 1.6rem; font-weight: 700; margin-bottom: .25rem; }
+.metric-value.blue { color: var(--blue); }
+.metric-value.green { color: var(--green); }
+.metric-value.orange { color: var(--orange); }
+.metric-value.teal { color: var(--teal); }
+.metric-value.red { color: var(--red); }
+.metric-sub { font-size: .7rem; color: var(--text-muted); }
+.acr-zones-mini { display: flex; gap: .3rem; justify-content: center; margin-top: .3rem; flex-wrap: wrap; }
+.z-green, .z-orange, .z-red {
+  font-size: .65rem;
+  padding: .1rem .35rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.z-green { background: rgba(34,197,94,.15); color: var(--green); }
+.z-orange { background: rgba(249,115,22,.15); color: var(--orange); }
+.z-red { background: rgba(239,68,68,.15); color: var(--red); }
+
+/* ============================================
+   PREP ANALYSIS
+   ============================================ */
+.prep-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+}
+.data-table th, .data-table td {
+  padding: .65rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.data-table th {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  background: var(--bg3);
+}
+.data-table tr:hover td { background: var(--bg3); }
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .5rem;
+  border-radius: 20px;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.status-chip.green { background: rgba(34,197,94,.15); color: var(--green); }
+.status-chip.orange { background: rgba(249,115,22,.15); color: var(--orange); }
+.status-chip.red { background: rgba(239,68,68,.15); color: var(--red); }
+
+/* ============================================
+   CALENDAR
+   ============================================ */
+#fullcalendar-container {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  min-height: 600px;
+}
+/* FullCalendar dark overrides */
+.fc { color: var(--text); }
+.fc-toolbar-title { font-size: 1rem !important; font-weight: 700 !important; }
+.fc-button { background: var(--bg4) !important; border-color: var(--border) !important; color: var(--text) !important; font-size: .8rem !important; }
+.fc-button:hover { background: var(--bg3) !important; }
+.fc-button-active { background: var(--blue) !important; border-color: var(--blue) !important; }
+.fc-day-today { background: rgba(59,130,246,.06) !important; }
+.fc-daygrid-day-number, .fc-col-header-cell-cushion { color: var(--text) !important; font-size: .82rem; }
+.fc-daygrid-event {
+  border-radius: 4px !important;
+  font-size: .74rem !important;
+  padding: 1px 4px !important;
+}
+.fc-timegrid-event .fc-event-main { font-size: .74rem; }
+.fc-theme-standard td, .fc-theme-standard th { border-color: var(--border) !important; }
+.fc-theme-standard .fc-scrollgrid { border-color: var(--border) !important; }
+
+/* Event colors */
+.event-session { background-color: var(--blue) !important; border-color: var(--blue) !important; }
+.event-match { background-color: var(--red) !important; border-color: var(--red) !important; }
+.event-rest { background-color: var(--bg4) !important; border-color: var(--border) !important; color: var(--text-muted) !important; }
+.event-recovery { background-color: var(--teal) !important; border-color: var(--teal) !important; }
+.event-stage { background-color: var(--purple) !important; border-color: var(--purple) !important; }
+
+/* ============================================
+   TEMPLATES
+   ============================================ */
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  padding: .5rem 0;
+}
+.template-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition);
+  position: relative;
+}
+.template-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+.template-card.archived { opacity: .5; }
+.template-card.favorite::before {
+  content: '⭐';
+  position: absolute;
+  top: .6rem; right: .75rem;
+  font-size: .85rem;
+}
+.tpl-name { font-weight: 700; font-size: .9rem; margin-bottom: .4rem; }
+.tpl-meta { font-size: .75rem; color: var(--text-muted); display: flex; gap: .75rem; flex-wrap: wrap; }
+.tpl-tag {
+  background: var(--bg3);
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  font-size: .7rem;
+}
+.tpl-actions {
+  display: flex;
+  gap: .3rem;
+  margin-top: .75rem;
+  border-top: 1px solid var(--border);
+  padding-top: .75rem;
+}
+.tpl-actions button {
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .78rem;
+  padding: .25rem .5rem;
+  border-radius: 4px;
+  display: flex; align-items: center; gap: .25rem;
+  border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+.tpl-actions button:hover { color: var(--blue); border-color: var(--blue); }
+.tpl-actions .del-tpl:hover { color: var(--red); border-color: var(--red); }
+
+/* Tabs */
+.tabs-nav {
+  display: flex;
+  gap: .3rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tab-btn {
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .83rem;
+  font-weight: 600;
+  padding: .4rem .9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+.tab-btn:hover { color: var(--text); border-color: var(--blue); }
+.tab-btn.active { background: rgba(59,130,246,.15); color: var(--blue); border-color: var(--blue); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Microcycle builder */
+.microcycle-template-builder { margin-bottom: 1rem; }
+
+/* ============================================
+   EXPORT
+   ============================================ */
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+.export-card { text-align: center; }
+.export-icon {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  margin: 0 auto 1rem;
+}
+.export-icon.red { background: rgba(239,68,68,.15); color: var(--red); }
+.export-icon.orange { background: rgba(249,115,22,.15); color: var(--orange); }
+.export-icon.blue { background: rgba(59,130,246,.15); color: var(--blue); }
+.export-icon.purple { background: rgba(168,85,247,.15); color: var(--purple); }
+.export-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .4rem; }
+.export-card p { font-size: .8rem; color: var(--text-muted); margin-bottom: 1rem; }
+
+/* ============================================
+   GLOSSARY
+   ============================================ */
+.glossary-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.glossary-sidebar input { margin-bottom: .75rem; width: 100%; }
+#glossary-nav li {
+  padding: .5rem .75rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: .85rem;
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+#glossary-nav li:hover { background: var(--bg3); color: var(--text); }
+#glossary-nav li.active { background: rgba(59,130,246,.15); color: var(--blue); font-weight: 600; }
+
+.glossary-content { min-height: 400px; }
+.glossary-term { margin-bottom: 1.5rem; }
+.glossary-term h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: .5rem; color: var(--blue); }
+.glossary-term p { font-size: .88rem; line-height: 1.65; color: var(--text-muted); margin-bottom: .6rem; }
+.glossary-term .formula {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .75rem 1rem;
+  font-family: 'Consolas', monospace;
+  font-size: .88rem;
+  color: var(--green);
+  margin: .75rem 0;
+}
+.zone-bar {
+  display: flex;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  height: 28px;
+  margin: .5rem 0;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.zone-bar .z1 { background: var(--red); flex: 1; display: flex; align-items: center; justify-content: center; color: white; }
+.zone-bar .z2 { background: var(--orange); flex: 2; display: flex; align-items: center; justify-content: center; color: white; }
+.zone-bar .z3 { background: var(--green); flex: 2.5; display: flex; align-items: center; justify-content: center; color: white; }
+.zone-bar .z4 { background: var(--orange); flex: 1; display: flex; align-items: center; justify-content: center; color: white; }
+.zone-bar .z5 { background: var(--red); flex: 1.5; display: flex; align-items: center; justify-content: center; color: white; }
+
+/* ============================================
+   SETTINGS
+   ============================================ */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+.settings-group h3 {
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* ============================================
+   MODALS
+   ============================================ */
+.modal { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; }
+.modal.hidden { display: none; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); }
+.modal-dialog {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 90%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.modal-dialog.large { max-width: 760px; }
+.modal-dialog.small { max-width: 380px; }
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-size: 1rem; font-weight: 700; }
+.modal-close { background: transparent; color: var(--text-muted); font-size: 1rem; padding: .25rem; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 1.25rem; display: flex; flex-direction: column; gap: .75rem; }
+
+/* Pick list */
+.pick-list { display: flex; flex-direction: column; gap: .5rem; max-height: 400px; overflow-y: auto; }
+.pick-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: .75rem 1rem;
+  cursor: pointer;
+  transition: border-color var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pick-item:hover { border-color: var(--blue); }
+.pick-item-meta { font-size: .73rem; color: var(--text-muted); margin-top: .2rem; }
+
+/* Sessions list modal */
+#sessions-list-modal .session-list-item { cursor: pointer; }
+
+/* ============================================
+   TOAST
+   ============================================ */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .75rem 1.25rem;
+  font-size: .85rem;
+  font-weight: 600;
+  z-index: 1000;
+  box-shadow: var(--shadow);
+  max-width: 350px;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  animation: slideIn .3s ease;
+}
+.toast.success { border-left: 4px solid var(--green); }
+.toast.error { border-left: 4px solid var(--red); }
+.toast.warning { border-left: 4px solid var(--orange); }
+.toast.info { border-left: 4px solid var(--blue); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ============================================
+   EMPTY STATE
+   ============================================ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: 2rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.empty-state i { font-size: 2rem; opacity: .4; }
+.empty-state p { font-size: .85rem; opacity: .7; }
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ============================================
+   SCROLLBAR
+   ============================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 1100px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .chart-card.span-2 { grid-column: span 1; }
+  .metrics-grid-top { grid-template-columns: repeat(3, 1fr); }
+  .builder-layout, .exercise-layout { grid-template-columns: 1fr; }
+  .glossary-layout { grid-template-columns: 1fr; }
+  .bottom-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  #sidebar { width: 0; overflow: hidden; }
+  #sidebar.mobile-open { width: var(--sidebar-w); overflow: visible; box-shadow: 4px 0 20px rgba(0,0,0,.5); }
+  #main-content { margin-left: 0 !important; }
+  #mobile-menu-btn { display: flex; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .metrics-grid-top { grid-template-columns: repeat(2, 1fr); }
+  .settings-grid { grid-template-columns: 1fr; }
+  .export-grid { grid-template-columns: 1fr; }
+  .content-section { padding: 1rem; }
+  .form-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .metrics-grid-top { grid-template-columns: 1fr 1fr; }
+}
+
+</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-brand">
+            <i class="fas fa-futbol brand-icon"></i>
+            <div class="brand-text">
+                <span class="brand-name">Load Planner</span>
+                <span class="brand-sub">Pro</span>
+            </div>
+        </div>
+        <button id="sidebar-toggle" title="Réduire"><i class="fas fa-chevron-left"></i></button>
+    </div>
+    <ul class="nav-menu">
+        <li class="nav-item active" data-section="dashboard">
+            <i class="fas fa-chart-line"></i><span>Dashboard</span>
+        </li>
+        <li class="nav-item" data-section="session-builder">
+            <i class="fas fa-clipboard-list"></i><span>Séance</span>
+        </li>
+        <li class="nav-item" data-section="exercises">
+            <i class="fas fa-dumbbell"></i><span>Exercices</span>
+        </li>
+        <li class="nav-item" data-section="load-calc">
+            <i class="fas fa-calculator"></i><span>Analyse charge</span>
+        </li>
+        <li class="nav-item" data-section="prep-analysis">
+            <i class="fas fa-balance-scale"></i><span>Prévu vs Réel</span>
+        </li>
+        <li class="nav-item" data-section="calendar">
+            <i class="fas fa-calendar-alt"></i><span>Calendrier</span>
+        </li>
+        <li class="nav-item" data-section="templates">
+            <i class="fas fa-layer-group"></i><span>Templates</span>
+        </li>
+        <li class="nav-item" data-section="export">
+            <i class="fas fa-file-pdf"></i><span>Export PDF</span>
+        </li>
+        <li class="nav-item" data-section="glossary">
+            <i class="fas fa-book-open"></i><span>Glossaire</span>
+        </li>
+        <li class="nav-item" data-section="settings">
+            <i class="fas fa-cog"></i><span>Paramètres</span>
+        </li>
+    </ul>
+    <div class="sidebar-footer">
+        <span id="sync-status" class="sync-status offline"><i class="fas fa-circle"></i> <span id="sync-label">Local</span></span>
+    </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main-content">
+    <header class="top-header">
+        <div class="header-left">
+            <button id="mobile-menu-btn"><i class="fas fa-bars"></i></button>
+            <div>
+                <h1 id="section-title">Dashboard</h1>
+                <span id="section-subtitle" class="section-sub">Vue d'ensemble de la charge</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div id="ai-badge" class="ai-badge hidden">
+                <i class="fas fa-robot"></i><span id="ai-count">0</span>
+            </div>
+            <span id="club-display" class="club-tag"></span>
+        </div>
+    </header>
+
+    <!-- ===== DASHBOARD ===== -->
+    <section id="dashboard" class="content-section active">
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon blue"><i class="fas fa-calendar-check"></i></div>
+                <div><span class="kpi-label">Séances</span><div class="kpi-value" id="kpi-sessions">0</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon green"><i class="fas fa-futbol"></i></div>
+                <div><span class="kpi-label">Matchs</span><div class="kpi-value" id="kpi-matches">0</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon orange"><i class="fas fa-users"></i></div>
+                <div><span class="kpi-label">Joueurs (effectif)</span><div class="kpi-value" id="kpi-players">—</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon purple"><i class="fas fa-fire"></i></div>
+                <div><span class="kpi-label">Charge semaine</span><div class="kpi-value" id="kpi-weekly">0 UA</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon teal"><i class="fas fa-chart-line"></i></div>
+                <div><span class="kpi-label">Charge mois</span><div class="kpi-value" id="kpi-monthly">0 UA</div></div>
+            </div>
+            <div class="kpi-card" id="acr-kpi-card">
+                <div class="kpi-icon green" id="acr-icon"><i class="fas fa-balance-scale"></i></div>
+                <div><span class="kpi-label">Ratio ACR</span><div class="kpi-value" id="kpi-acr">—</div></div>
+                <span class="acr-badge" id="acr-badge"></span>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card span-2">
+                <div class="chart-header">
+                    <h3>Charge hebdomadaire</h3>
+                    <select id="weekly-range" class="form-control mini">
+                        <option value="4">4 sem.</option>
+                        <option value="8" selected>8 sem.</option>
+                        <option value="12">12 sem.</option>
+                    </select>
+                </div>
+                <canvas id="chart-weekly"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><h3>Evolution ACR</h3></div>
+                <canvas id="chart-acr"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><h3>Répartition thèmes</h3></div>
+                <canvas id="chart-themes"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><h3>Charge mensuelle</h3></div>
+                <canvas id="chart-monthly"></canvas>
+            </div>
+        </div>
+
+        <div class="bottom-grid">
+            <div class="alert-panel">
+                <h3><i class="fas fa-robot"></i> Assistant IA — Alertes</h3>
+                <div id="ai-alerts-list"><p class="no-data-msg">Aucune alerte.</p></div>
+            </div>
+            <div class="microcycle-panel">
+                <h3><i class="fas fa-calendar-week"></i> Microcycle courant</h3>
+                <div id="microcycle-view"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SESSION BUILDER ===== -->
+    <section id="session-builder" class="content-section">
+        <div class="section-toolbar">
+            <button class="btn-primary" id="new-session-btn"><i class="fas fa-plus"></i> Nouvelle séance</button>
+            <button class="btn-secondary" id="session-from-template-btn"><i class="fas fa-layer-group"></i> Template</button>
+            <div class="spacer"></div>
+            <button class="btn-secondary" id="open-sessions-list-btn"><i class="fas fa-list"></i> Mes séances</button>
+        </div>
+        <div class="builder-layout">
+            <div class="session-info-panel card">
+                <h3>Informations séance</h3>
+                <input type="hidden" id="session-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="session-date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Catégorie</label>
+                        <select id="session-category" class="form-control">
+                            <option>Senior</option><option>U21</option><option>U18</option><option>U16</option><option>Gardiens</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Effectif prévu</label>
+                        <input type="number" id="session-players" class="form-control" min="1" value="18">
+                    </div>
+                    <div class="form-group">
+                        <label>Gardiens</label>
+                        <input type="number" id="session-gk" class="form-control" min="0" value="2">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Appuis</label>
+                        <input type="number" id="session-appuis" class="form-control" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Jokers</label>
+                        <input type="number" id="session-jokers" class="form-control" min="0" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Jour microcycle</label>
+                    <select id="session-md" class="form-control">
+                        <option value="MD+2">MD+2 — Récupération (Lundi)</option>
+                        <option value="MD+3">MD+3 — Résistance (Mardi)</option>
+                        <option value="MD+4">MD+4 — Endurance-Vitesse (Mercredi)</option>
+                        <option value="MD+5">MD+5 — Vitesse / Réaction (Jeudi)</option>
+                        <option value="MD+6">MD+6 — Activation pré-match (Vendredi)</option>
+                        <option value="match">Match</option>
+                        <option value="other">Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Thème principal</label>
+                    <div class="theme-grid" id="theme-quick-select"></div>
+                    <input type="hidden" id="session-theme">
+                    <button type="button" class="btn-ghost mt-sm" id="add-custom-theme-btn"><i class="fas fa-plus"></i> Thème personnalisé</button>
+                </div>
+                <div class="form-group">
+                    <label>Objectif</label>
+                    <textarea id="session-objective" class="form-control" rows="2" placeholder="Objectif de la séance..."></textarea>
+                </div>
+            </div>
+
+            <div class="session-exercises-panel card">
+                <div class="panel-header">
+                    <h3>Exercices (<span id="ex-count">0</span>)</h3>
+                    <div class="panel-actions">
+                        <button class="btn-primary btn-sm" id="add-exercise-to-session-btn"><i class="fas fa-plus"></i> Ajouter</button>
+                        <button class="btn-secondary btn-sm" id="add-from-library-btn"><i class="fas fa-book"></i> Bibliothèque</button>
+                    </div>
+                </div>
+                <div id="session-exercises-list" class="session-exercises-drop">
+                    <div class="empty-state"><i class="fas fa-dumbbell"></i><p>Aucun exercice. Ajoutez-en un.</p></div>
+                </div>
+                <div class="session-summary">
+                    <div class="summary-chip">
+                        <span>⏱ Durée totale</span>
+                        <strong id="summary-time">0 min</strong>
+                    </div>
+                    <div class="summary-chip">
+                        <span>🔥 Charge sRPE</span>
+                        <strong id="summary-load">0 UA</strong>
+                    </div>
+                    <div class="summary-chip">
+                        <span>📊 Exercices</span>
+                        <strong id="summary-count">0</strong>
+                    </div>
+                </div>
+                <div class="panel-footer">
+                    <button class="btn-primary" id="save-session-btn"><i class="fas fa-save"></i> Sauvegarder</button>
+                    <button class="btn-secondary" id="save-session-as-template-btn"><i class="fas fa-layer-group"></i> Template</button>
+                    <button class="btn-danger" id="export-session-pdf-direct"><i class="fas fa-file-pdf"></i> PDF</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== EXERCISES ===== -->
+    <section id="exercises" class="content-section">
+        <div class="section-toolbar">
+            <button class="btn-primary" id="new-exercise-btn"><i class="fas fa-plus"></i> Nouvel exercice</button>
+            <input type="text" id="exercise-search" class="form-control search-box" placeholder="Rechercher un exercice...">
+        </div>
+        <div class="exercise-layout">
+            <div class="exercise-form-panel card">
+                <h3 id="exercise-form-title">Créer un exercice</h3>
+                <input type="hidden" id="ex-id">
+                <div class="form-group">
+                    <label>Nom de l'exercice</label>
+                    <input type="text" id="ex-name" class="form-control" placeholder="Ex: 4v4 + 2 GK — Pressing haut">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Thème</label>
+                        <select id="ex-theme" class="form-control" id="ex-theme-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Intensité</label>
+                        <select id="ex-intensity" class="form-control">
+                            <option value="1">Très faible</option>
+                            <option value="2">Faible</option>
+                            <option value="3">Légère</option>
+                            <option value="4" selected>Modérée</option>
+                            <option value="5">Moyenne</option>
+                            <option value="6">Soutenue</option>
+                            <option value="7">Élevée</option>
+                            <option value="8">Très élevée</option>
+                            <option value="9">Maximale</option>
+                            <option value="10">Supra-maximale</option>
+                        </select>
+                    </div>
+                </div>
+
+                <fieldset class="fieldset">
+                    <legend><i class="fas fa-ruler-combined"></i> Terrain</legend>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Longueur (m)</label>
+                            <input type="number" id="ex-length" class="form-control" min="1" value="30" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Largeur (m)</label>
+                            <input type="number" id="ex-width" class="form-control" min="1" value="20" step="1">
+                        </div>
+                    </div>
+                    <div class="calc-row">
+                        <div class="calc-chip"><span>Surface totale</span><strong id="ex-surface">600 m²</strong></div>
+                        <div class="calc-chip"><span>Surface/joueur</span><strong id="ex-surface-pp">— m²</strong></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="fieldset">
+                    <legend><i class="fas fa-users"></i> Joueurs</legend>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Joueurs actifs</label>
+                            <input type="number" id="ex-players" class="form-control" min="1" value="8">
+                        </div>
+                        <div class="form-group">
+                            <label>Gardiens</label>
+                            <input type="number" id="ex-gk" class="form-control" min="0" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Appuis</label>
+                            <input type="number" id="ex-appuis" class="form-control" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Jokers</label>
+                            <input type="number" id="ex-jokers" class="form-control" min="0" value="0">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="fieldset">
+                    <legend><i class="fas fa-clock"></i> Temps</legend>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tps travail (min)</label>
+                            <input type="number" id="ex-work-min" class="form-control" min="0" value="4">
+                        </div>
+                        <div class="form-group">
+                            <label>Tps travail (sec)</label>
+                            <input type="number" id="ex-work-sec" class="form-control" min="0" max="59" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Séries</label>
+                            <input type="number" id="ex-series" class="form-control" min="1" value="4">
+                        </div>
+                        <div class="form-group">
+                            <label>Récupération (min)</label>
+                            <input type="number" id="ex-recovery" class="form-control" min="0" value="2">
+                        </div>
+                    </div>
+                    <div class="duree-detail-panel">
+                        <div class="duree-panel-header"><i class="fas fa-clock"></i> DURÉE DÉTAIL</div>
+                        <div class="duree-panel-body">
+                            <div class="duree-row">
+                                <span class="duree-type">TRAVAIL PUR</span>
+                                <span id="ex-duree-travail" class="duree-formula">—</span>
+                                <span class="duree-op">+</span>
+                            </div>
+                            <div class="duree-row">
+                                <span class="duree-type">RÉCUPS</span>
+                                <span id="ex-duree-recup" class="duree-formula">—</span>
+                                <span class="duree-op">=</span>
+                                <span class="duree-total-bloc">TOTAL BLOC <strong id="ex-total-time">—</strong></span>
+                            </div>
+                        </div>
+                        <div class="duree-meta">
+                            <span>Densité&nbsp;<strong id="ex-density">—</strong></span>
+                            <span>Ratio T/R&nbsp;<strong id="ex-tr-ratio">—</strong></span>
+                            <span>Actif&nbsp;<strong id="ex-active-time">—</strong></span>
+                            <span>Passif&nbsp;<strong id="ex-passive-time">—</strong></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="fieldset">
+                    <legend><i class="fas fa-fire"></i> Charge</legend>
+                    <div class="form-group">
+                        <label>RPE perçu (1–10) — <span id="ex-rpe-label">Dur</span></label>
+                        <div class="rpe-container">
+                            <input type="range" id="ex-rpe" min="1" max="10" value="6" class="rpe-slider">
+                            <span id="ex-rpe-value" class="rpe-badge">6</span>
+                        </div>
+                        <div class="rpe-scale">
+                            <span>1 Repos</span><span>3 Facile</span><span>5 Moyen</span><span>7 Dur</span><span>10 Max</span>
+                        </div>
+                    </div>
+                    <div class="ua-panel">
+                        <div class="ua-card" id="ex-ua-card-a">
+                            <div class="ua-card-header">
+                                <label class="ua-radio-label">
+                                    <input type="radio" name="ex-ua-radio" id="ex-method-radio-a" value="A">
+                                    <span class="ua-card-title">UA TRAVAIL PUR</span>
+                                </label>
+                            </div>
+                            <div class="ua-card-value" id="ex-srpe-a">—</div>
+                            <div class="ua-card-sub">sans récups</div>
+                        </div>
+                        <div class="ua-card selected" id="ex-ua-card-b">
+                            <div class="ua-card-header">
+                                <label class="ua-radio-label">
+                                    <input type="radio" name="ex-ua-radio" id="ex-method-radio-b" value="B" checked>
+                                    <span class="ua-card-title">UA RÉELLE (AVEC RÉCUPS)</span>
+                                </label>
+                            </div>
+                            <div class="ua-card-value green" id="ex-srpe-b">—</div>
+                            <div class="ua-card-sub" id="ex-srpe-b-sub">RPE — × —min</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="ex-ua-method" value="B">
+                    <div class="ua-retained">
+                        <span>UA retenue</span>
+                        <strong id="ex-srpe">— UA</strong>
+                    </div>
+                </fieldset>
+
+                <div id="ex-ai-feedback" class="ai-feedback-box hidden"></div>
+
+                <div class="form-group">
+                    <label>Description / Consignes</label>
+                    <textarea id="ex-description" class="form-control" rows="3" placeholder="Organisation, consignes, variantes, coaching points..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-primary" id="save-exercise-btn"><i class="fas fa-save"></i> Sauvegarder</button>
+                    <button type="button" class="btn-secondary" id="save-exercise-template-btn"><i class="fas fa-layer-group"></i> Template</button>
+                    <button type="button" class="btn-ghost" id="reset-exercise-btn"><i class="fas fa-undo"></i> Réinitialiser</button>
+                </div>
+            </div>
+
+            <div class="exercise-list-panel card">
+                <h3>Exercices sauvegardés</h3>
+                <div id="exercises-list" class="items-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== LOAD ANALYSIS ===== -->
+    <section id="load-calc" class="content-section">
+        <div class="metrics-grid-top">
+            <div class="metric-card">
+                <div class="metric-label">Charge aiguë (7j)</div>
+                <div class="metric-value blue" id="acute-load">—</div>
+                <div class="metric-sub">UA/jour moy.</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Charge chronique (28j)</div>
+                <div class="metric-value teal" id="chronic-load">—</div>
+                <div class="metric-sub">UA/jour moy.</div>
+            </div>
+            <div class="metric-card" id="acr-metric-card">
+                <div class="metric-label">ACR</div>
+                <div class="metric-value" id="acr-metric">—</div>
+                <div class="acr-zones-mini">
+                    <span class="z-green">0.8–1.3 ✓</span>
+                    <span class="z-orange">1.3–1.5 ⚠</span>
+                    <span class="z-red">&gt;1.5 ✗</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Monotonie</div>
+                <div class="metric-value orange" id="monotony-metric">—</div>
+                <div class="metric-sub">Moy / Écart-type</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Strain</div>
+                <div class="metric-value red" id="strain-metric">—</div>
+                <div class="metric-sub">Charge × Monotonie</div>
+            </div>
+        </div>
+        <div class="charts-grid">
+            <div class="chart-card span-2">
+                <div class="chart-header">
+                    <h3>Charge annuelle</h3>
+                    <select id="annual-view" class="form-control mini">
+                        <option value="week">Par semaine</option>
+                        <option value="month">Par mois</option>
+                    </select>
+                </div>
+                <canvas id="chart-annual"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><h3>Répartition des thèmes</h3></div>
+                <canvas id="chart-themes-load"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header"><h3>Répartition du temps</h3></div>
+                <canvas id="chart-time-dist"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PREP ANALYSIS ===== -->
+    <section id="prep-analysis" class="content-section">
+        <div class="section-toolbar">
+            <button class="btn-primary" id="add-planned-btn"><i class="fas fa-plus"></i> Ajouter objectif planifié</button>
+        </div>
+        <div class="card">
+            <table class="data-table" id="prep-table">
+                <thead>
+                    <tr>
+                        <th>Sem.</th>
+                        <th>Période</th>
+                        <th>Charge planifiée (UA)</th>
+                        <th>Charge réalisée (UA)</th>
+                        <th>Écart</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="prep-table-body"></tbody>
+            </table>
+            <p id="prep-empty" class="no-data-msg">Aucune donnée planifiée.</p>
+        </div>
+    </section>
+
+    <!-- ===== CALENDAR ===== -->
+    <section id="calendar" class="content-section">
+        <div id="fullcalendar-container"></div>
+    </section>
+
+    <!-- ===== TEMPLATES ===== -->
+    <section id="templates" class="content-section">
+        <div class="section-toolbar tabs-nav" id="templates-tabs">
+            <button class="tab-btn active" data-tab="tpl-exercises">Exercices</button>
+            <button class="tab-btn" data-tab="tpl-sessions">Séances</button>
+            <button class="tab-btn" data-tab="tpl-microcycles">Microcycles</button>
+            <div class="spacer"></div>
+            <input type="text" id="tpl-search" class="form-control search-box" placeholder="Rechercher...">
+            <select id="tpl-filter-theme" class="form-control mini">
+                <option value="">Tous thèmes</option>
+            </select>
+        </div>
+        <div id="tpl-exercises" class="tab-content active">
+            <div id="tpl-exercises-grid" class="templates-grid"></div>
+        </div>
+        <div id="tpl-sessions" class="tab-content">
+            <div id="tpl-sessions-grid" class="templates-grid"></div>
+        </div>
+        <div id="tpl-microcycles" class="tab-content">
+            <div class="microcycle-template-builder card">
+                <h3>Créer un microcycle type</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nom du microcycle</label>
+                        <input type="text" id="mc-name" class="form-control" placeholder="Semaine standard S4">
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select id="mc-type" class="form-control">
+                            <option>Chargement</option>
+                            <option>Normal</option>
+                            <option>Récupération</option>
+                            <option>Pré-match</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-primary" id="save-microcycle-btn"><i class="fas fa-save"></i> Sauvegarder microcycle</button>
+            </div>
+            <div id="tpl-microcycles-grid" class="templates-grid mt-md"></div>
+        </div>
+    </section>
+
+    <!-- ===== EXPORT PDF ===== -->
+    <section id="export" class="content-section">
+        <div class="export-grid">
+            <div class="export-card card">
+                <div class="export-icon red"><i class="fas fa-clipboard-list"></i></div>
+                <h3>Séance complète</h3>
+                <p>Export d'une séance avec tous ses exercices, charges et thèmes.</p>
+                <div class="form-group">
+                    <label>Choisir la séance</label>
+                    <select id="export-session-select" class="form-control"></select>
+                </div>
+                <button class="btn-danger" id="export-session-btn"><i class="fas fa-file-pdf"></i> Exporter</button>
+            </div>
+            <div class="export-card card">
+                <div class="export-icon orange"><i class="fas fa-calendar-week"></i></div>
+                <h3>Rapport hebdomadaire</h3>
+                <p>Toutes les séances, charges, matchs et indicateurs de la semaine.</p>
+                <div class="form-group">
+                    <label>Semaine</label>
+                    <input type="week" id="export-week" class="form-control">
+                </div>
+                <button class="btn-danger" id="export-weekly-btn"><i class="fas fa-file-pdf"></i> Exporter</button>
+            </div>
+            <div class="export-card card">
+                <div class="export-icon blue"><i class="fas fa-calendar-alt"></i></div>
+                <h3>Rapport mensuel</h3>
+                <p>Bilan mensuel complet : charge, ACR, répartition des thèmes.</p>
+                <div class="form-group">
+                    <label>Mois</label>
+                    <input type="month" id="export-month" class="form-control">
+                </div>
+                <button class="btn-danger" id="export-monthly-btn"><i class="fas fa-file-pdf"></i> Exporter</button>
+            </div>
+            <div class="export-card card">
+                <div class="export-icon purple"><i class="fas fa-trophy"></i></div>
+                <h3>Rapport annuel</h3>
+                <p>Vue globale de la saison, évolution ACR, stats complètes.</p>
+                <div class="form-group">
+                    <label>Saison</label>
+                    <select id="export-season" class="form-control">
+                        <option>2025-2026</option>
+                        <option selected>2026-2027</option>
+                    </select>
+                </div>
+                <button class="btn-danger" id="export-annual-btn"><i class="fas fa-file-pdf"></i> Exporter</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== GLOSSARY ===== -->
+    <section id="glossary" class="content-section">
+        <div class="glossary-layout">
+            <div class="glossary-sidebar card">
+                <input type="text" id="glossary-search" class="form-control" placeholder="Rechercher...">
+                <ul id="glossary-nav"></ul>
+            </div>
+            <div class="glossary-content card" id="glossary-content"></div>
+        </div>
+    </section>
+
+    <!-- ===== SETTINGS ===== -->
+    <section id="settings" class="content-section">
+        <div class="settings-grid">
+            <div class="settings-group card">
+                <h3><i class="fas fa-database"></i> JSONBin — Synchronisation cloud</h3>
+                <div class="form-group">
+                    <label>Clé API (X-Master-Key)</label>
+                    <div class="input-with-btn">
+                        <input type="password" id="jsonbin-key" class="form-control" placeholder="$2a$10$...">
+                        <button type="button" class="btn-ghost" id="toggle-key-visibility"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Bin — Exercices</label>
+                        <input type="text" id="bin-exercises" class="form-control" placeholder="Auto">
+                    </div>
+                    <div class="form-group">
+                        <label>Bin — Séances</label>
+                        <input type="text" id="bin-sessions" class="form-control" placeholder="Auto">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Bin — Matchs</label>
+                        <input type="text" id="bin-matches" class="form-control" placeholder="Auto">
+                    </div>
+                    <div class="form-group">
+                        <label>Bin — Templates</label>
+                        <input type="text" id="bin-templates" class="form-control" placeholder="Auto">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn-primary" id="save-jsonbin-btn"><i class="fas fa-save"></i> Enregistrer</button>
+                    <button class="btn-secondary" id="create-bins-btn"><i class="fas fa-cloud-upload-alt"></i> Créer bins</button>
+                    <button class="btn-secondary" id="sync-now-btn"><i class="fas fa-sync"></i> Sync maintenant</button>
+                </div>
+            </div>
+
+            <div class="settings-group card">
+                <h3><i class="fas fa-shield-alt"></i> Club & Équipe</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nom du club</label>
+                        <input type="text" id="club-name" class="form-control" placeholder="Ex: Union Rochefort">
+                    </div>
+                    <div class="form-group">
+                        <label>Catégorie</label>
+                        <select id="main-category" class="form-control">
+                            <option>Senior D1</option><option>Senior D2</option><option>U21</option><option>U18</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Effectif (nb joueurs)</label>
+                        <input type="number" id="squad-size" class="form-control" value="22">
+                    </div>
+                    <div class="form-group">
+                        <label>Saison</label>
+                        <input type="text" id="current-season" class="form-control" value="2026-2027">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-group card">
+                <h3><i class="fas fa-robot"></i> Seuils Assistant IA</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>ACR optimal max</label>
+                        <input type="number" id="acr-opt-max" class="form-control" value="1.3" step="0.05">
+                    </div>
+                    <div class="form-group">
+                        <label>ACR alerte rouge</label>
+                        <input type="number" id="acr-max" class="form-control" value="1.5" step="0.05">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Surface min/joueur (m²)</label>
+                        <input type="number" id="surface-min" class="form-control" value="25">
+                    </div>
+                    <div class="form-group">
+                        <label>Surface max/joueur (m²)</label>
+                        <input type="number" id="surface-max" class="form-control" value="150">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Récupération min entre séances (heures)</label>
+                    <input type="number" id="min-recovery-hours" class="form-control" value="18">
+                </div>
+                <button class="btn-primary" id="save-settings-btn"><i class="fas fa-save"></i> Sauvegarder paramètres</button>
+            </div>
+
+            <div class="settings-group card">
+                <h3><i class="fas fa-database"></i> Données locales</h3>
+                <div class="form-actions">
+                    <button class="btn-secondary" id="export-data-btn"><i class="fas fa-download"></i> Exporter JSON</button>
+                    <label class="btn-secondary" style="cursor:pointer;">
+                        <i class="fas fa-upload"></i> Importer JSON
+                        <input type="file" id="import-data-input" accept=".json" style="display:none;">
+                    </label>
+                    <button class="btn-danger" id="reset-data-btn"><i class="fas fa-trash"></i> Réinitialiser</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Modal: Pick exercise for session -->
+<div id="modal-pick-exercise" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog large">
+        <div class="modal-header">
+            <h3>Ajouter un exercice à la séance</h3>
+            <button class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="tabs-nav mb-md">
+                <button class="tab-btn active" data-tab="pick-saved">Exercices sauvegardés</button>
+                <button class="tab-btn" data-tab="pick-templates">Templates</button>
+            </div>
+            <input type="text" id="pick-search" class="form-control mb-md" placeholder="Filtrer...">
+            <div id="pick-saved" class="tab-content active">
+                <div id="pick-saved-list" class="pick-list"></div>
+            </div>
+            <div id="pick-templates" class="tab-content">
+                <div id="pick-templates-list" class="pick-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add planned PP -->
+<div id="modal-planned" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>Objectif PP planifié</h3>
+            <button class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Semaine (lundi)</label>
+                <input type="week" id="planned-week" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Charge planifiée (UA)</label>
+                <input type="number" id="planned-load" class="form-control" placeholder="Ex: 2800">
+            </div>
+            <div class="form-group">
+                <label>Intensité cible (%)</label>
+                <input type="number" id="planned-intensity" class="form-control" value="80" min="0" max="100">
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea id="planned-notes" class="form-control" rows="2" placeholder="Contexte, objectifs..."></textarea>
+            </div>
+            <button class="btn-primary" id="save-planned-btn"><i class="fas fa-save"></i> Sauvegarder</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Calendar event -->
+<div id="modal-event" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="modal-event-title">Ajouter événement</h3>
+            <button class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Type d'événement</label>
+                <select id="event-type" class="form-control">
+                    <option value="session">🏃 Entraînement</option>
+                    <option value="match">⚽ Match</option>
+                    <option value="rest">😴 Repos</option>
+                    <option value="recovery">💆 Récupération</option>
+                    <option value="stage">🏕 Stage</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Titre</label>
+                <input type="text" id="event-title" class="form-control" placeholder="Titre de l'événement">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Début</label>
+                    <input type="date" id="event-start" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Fin (optionnel)</label>
+                    <input type="date" id="event-end" class="form-control">
+                </div>
+            </div>
+            <div class="form-group" id="event-session-link-group">
+                <label>Lier à une séance</label>
+                <select id="event-session-link" class="form-control">
+                    <option value="">— Aucune —</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea id="event-notes" class="form-control" rows="2"></textarea>
+            </div>
+            <input type="hidden" id="event-edit-id">
+            <div class="form-actions">
+                <button class="btn-primary" id="save-event-btn"><i class="fas fa-save"></i> Sauvegarder</button>
+                <button class="btn-danger hidden" id="delete-event-btn"><i class="fas fa-trash"></i> Supprimer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Custom theme -->
+<div id="modal-custom-theme" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog small">
+        <div class="modal-header">
+            <h3>Thème personnalisé</h3>
+            <button class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Nom du thème</label>
+                <input type="text" id="custom-theme-name" class="form-control" placeholder="Ex: Sortie de presse">
+            </div>
+            <button class="btn-primary" id="confirm-custom-theme"><i class="fas fa-plus"></i> Ajouter</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Sessions list -->
+<div id="modal-sessions-list" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog large">
+        <div class="modal-header">
+            <h3>Mes séances</h3>
+            <button class="modal-close"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div id="sessions-list-modal"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+/* ============================================
+   FOOTBALL LOAD PLANNER PRO — script.js
+   Version: 1.0 | Union Rochefort D1 ACFF
+   ============================================ */
+
+'use strict';
+
+/* ============================================
+   ÉTAT GLOBAL
+   ============================================ */
+const APP = {
+  data: {
+    exercises: [],
+    sessions: [],
+    matches: [],
+    events: [],
+    templates: { exercises: [], sessions: [], microcycles: [] },
+    planned: [],
+    settings: {
+      clubName: 'Mon Club',
+      category: 'Senior D1',
+      squadSize: 22,
+      season: '2026-2027',
+      acrOptMax: 1.3,
+      acrMax: 1.5,
+      surfaceMin: 25,
+      surfaceMax: 150,
+      minRecoveryHours: 18,
+      customThemes: []
+    },
+    jsonbin: { key: '', exercises: '', sessions: '', matches: '', templates: '' }
+  },
+  charts: {},
+  calendar: null,
+  currentSection: 'dashboard',
+  currentExerciseId: null,
+  currentSessionId: null,
+  editingEventId: null,
+  themes: [
+    'Possession','Pressing','Contre-pressing','Transition OFF','Transition DEF',
+    'Jeu réduit','Conservation','Finition','Situation OFF','Situation DEF',
+    'Jeu positionnel','Toro','Passing','Match','Récupération'
+  ]
+};
+
+/* ============================================
+   UTILITAIRES
+   ============================================ */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function formatMin(totalMin) {
+  const m = Math.floor(totalMin);
+  const s = Math.round((totalMin - m) * 60);
+  if (s === 0) return `${m} min`;
+  return `${m} min ${s} sec`;
+}
+
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getWeekRange(date = new Date()) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0=Sun
+  const diff = (day === 0) ? -6 : 1 - day;
+  const mon = new Date(d); mon.setDate(d.getDate() + diff);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  return {
+    start: mon.toISOString().split('T')[0],
+    end: sun.toISOString().split('T')[0]
+  };
+}
+
+function getWeekKey(dateStr) {
+  const d = new Date(dateStr);
+  const { start } = getWeekRange(d);
+  return start;
+}
+
+function getMonthKey(dateStr) {
+  return dateStr ? dateStr.slice(0,7) : null;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  t.innerHTML = `${icons[type] || ''} ${msg}`;
+  t.className = `toast ${type}`;
+  t.classList.remove('hidden');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+
+function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+function showEl(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function hideEl(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+function saveAll() {
+  localStorage.setItem('flpp_data', JSON.stringify(APP.data));
+}
+
+function loadAll() {
+  try {
+    const raw = localStorage.getItem('flpp_data');
+    if (raw) {
+      const saved = JSON.parse(raw);
+      APP.data = { ...APP.data, ...saved };
+      APP.data.settings = { ...APP.data.settings, ...(saved.settings || {}) };
+      APP.data.jsonbin = { ...APP.data.jsonbin, ...(saved.jsonbin || {}) };
+    }
+  } catch(e) { console.error('Load error', e); }
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+function initNavigation() {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const sec = item.dataset.section;
+      navigateTo(sec);
+    });
+  });
+
+  document.getElementById('sidebar-toggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
+  document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+  });
+
+  document.querySelectorAll('.modal-backdrop, .modal-close').forEach(el => {
+    el.addEventListener('click', e => {
+      const modal = el.closest('.modal');
+      if (modal) modal.classList.add('hidden');
+    });
+  });
+}
+
+function navigateTo(section) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+  const navItem = document.querySelector(`.nav-item[data-section="${section}"]`);
+  const sectionEl = document.getElementById(section);
+  if (navItem) navItem.classList.add('active');
+  if (sectionEl) sectionEl.classList.add('active');
+  APP.currentSection = section;
+  const titles = {
+    dashboard: ['Dashboard', "Vue d'ensemble de la charge"],
+    'session-builder': ['Constructeur de séance', 'Créer et gérer vos séances'],
+    exercises: ['Exercices', 'Créer et gérer vos exercices'],
+    'load-calc': ['Analyse de charge', 'ACR · Monotonie · Strain · Charge annuelle'],
+    'prep-analysis': ['Prévu vs Réalisé', 'Cahier des charges préparateur physique'],
+    calendar: ['Calendrier', 'Planning de la saison'],
+    templates: ['Bibliothèque de templates', 'Exercices · Séances · Microcycles'],
+    export: ['Export PDF', 'Générer vos rapports'],
+    glossary: ['Glossaire', 'Concepts de charge et de périodisation'],
+    settings: ['Paramètres', 'JSONBin · Club · Seuils IA']
+  };
+  const [title, sub] = titles[section] || [section, ''];
+  document.getElementById('section-title').textContent = title;
+  document.getElementById('section-subtitle').textContent = sub;
+
+  if (section === 'dashboard') refreshDashboard();
+  if (section === 'load-calc') refreshLoadAnalysis();
+  if (section === 'prep-analysis') refreshPrepTable();
+  if (section === 'calendar') initCalendar();
+  if (section === 'templates') refreshTemplates();
+  if (section === 'export') populateExportSelects();
+  if (section === 'glossary') renderGlossary();
+  if (section === 'settings') loadSettings();
+  if (section === 'exercises') renderExercisesList();
+  if (section === 'session-builder') renderSessionExercises();
+}
+
+/* ============================================
+   TABS
+   ============================================ */
+function initTabs() {
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    const parent = btn.closest('.tabs-nav, .section-toolbar');
+    if (!parent) return;
+    const tabId = btn.dataset.tab;
+    if (!tabId) return;
+    parent.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // Find the sibling tab-contents
+    const container = parent.parentElement;
+    container.querySelectorAll('.tab-content').forEach(tc => {
+      tc.classList.remove('active');
+      if (tc.id === tabId) tc.classList.add('active');
+    });
+  });
+}
+
+/* ============================================
+   MODULE : EXERCICES
+   ============================================ */
+function initExercises() {
+  initThemeSelect();
+  const fields = ['ex-length','ex-width','ex-players','ex-gk','ex-appuis','ex-jokers',
+                   'ex-work-min','ex-work-sec','ex-series','ex-recovery','ex-rpe'];
+  fields.forEach(id => {
+    document.getElementById(id)?.addEventListener('input', recalcExercise);
+  });
+  document.getElementById('ex-rpe')?.addEventListener('input', updateRpeDisplay);
+  // Method radio — UA TRAVAIL PUR (A) / UA RÉELLE (B)
+  document.querySelectorAll('input[name="ex-ua-radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.getElementById('ex-ua-method').value = radio.value;
+      recalcExercise();
+    });
+  });
+  // Click on card itself also selects the method
+  ['ex-ua-card-a', 'ex-ua-card-b'].forEach(cardId => {
+    document.getElementById(cardId)?.addEventListener('click', () => {
+      const method = cardId === 'ex-ua-card-a' ? 'A' : 'B';
+      document.getElementById('ex-ua-method').value = method;
+      const r = document.getElementById(method === 'A' ? 'ex-method-radio-a' : 'ex-method-radio-b');
+      if (r) r.checked = true;
+      recalcExercise();
+    });
+  });
+  document.getElementById('save-exercise-btn')?.addEventListener('click', saveExercise);
+  document.getElementById('save-exercise-template-btn')?.addEventListener('click', saveExerciseAsTemplate);
+  document.getElementById('reset-exercise-btn')?.addEventListener('click', resetExerciseForm);
+  document.getElementById('new-exercise-btn')?.addEventListener('click', () => {
+    APP.currentExerciseId = null;
+    resetExerciseForm();
+    document.getElementById('exercise-form-title').textContent = 'Créer un exercice';
+  });
+  document.getElementById('exercise-search')?.addEventListener('input', renderExercisesList);
+  recalcExercise();
+}
+
+function initThemeSelect() {
+  const allThemes = [...APP.themes, ...(APP.data.settings.customThemes || [])];
+  // Populate ex-theme select
+  const sel = document.getElementById('ex-theme');
+  if (sel) {
+    sel.innerHTML = allThemes.map(t => `<option value="${t}">${t}</option>`).join('');
+  }
+  // Populate tpl-filter-theme selects
+  document.querySelectorAll('#tpl-filter-theme').forEach(s => {
+    s.innerHTML = '<option value="">Tous thèmes</option>' +
+      allThemes.map(t => `<option value="${t}">${t}</option>`).join('');
+  });
+  // Render theme-grid
+  renderThemeGrid();
+}
+
+function renderThemeGrid() {
+  const grid = document.getElementById('theme-quick-select');
+  if (!grid) return;
+  const allThemes = [...APP.themes, ...(APP.data.settings.customThemes || [])];
+  const current = document.getElementById('session-theme')?.value;
+  grid.innerHTML = allThemes.map(t =>
+    `<button type="button" class="theme-btn${t===current?' active':''} ${!APP.themes.includes(t)?'custom':''}" data-theme="${t}">${t}</button>`
+  ).join('');
+  grid.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('session-theme').value = btn.dataset.theme;
+    });
+  });
+}
+
+function recalcExercise() {
+  const L = parseFloat(document.getElementById('ex-length')?.value || 30);
+  const W = parseFloat(document.getElementById('ex-width')?.value || 20);
+  const players = parseInt(document.getElementById('ex-players')?.value || 8);
+  const workMin = parseFloat(document.getElementById('ex-work-min')?.value || 4);
+  const workSec = parseFloat(document.getElementById('ex-work-sec')?.value || 0);
+  const series = parseInt(document.getElementById('ex-series')?.value || 4);
+  const recovery = parseFloat(document.getElementById('ex-recovery')?.value || 2);
+  const rpe = parseInt(document.getElementById('ex-rpe')?.value || 6);
+
+  const surface = L * W;
+  const surfacePP = players > 0 ? (surface / players).toFixed(1) : '—';
+  const workTotalMin = workMin + workSec / 60;
+  const activeTime = series * workTotalMin;
+  const passiveTime = (series - 1) * recovery;
+  const totalTime = activeTime + passiveTime;
+  const density = totalTime > 0 ? (activeTime / totalTime).toFixed(2) : '—';
+  const trRatio = recovery > 0 ? (workTotalMin / recovery).toFixed(2) : '∞';
+
+  // Calcul UA — deux méthodes
+  const srpeA = Math.round(activeTime * rpe);   // Méthode A : temps de travail effectif × RPE
+  const srpeB = Math.round(totalTime * rpe);    // Méthode B : temps total (travail + récup) × RPE
+  const method = document.getElementById('ex-ua-method')?.value || 'A';
+  const srpe = method === 'A' ? srpeA : srpeB;
+
+  // ── Surface ──────────────────────────────────────
+  document.getElementById('ex-surface').textContent = `${surface.toFixed(0)} m²`;
+  document.getElementById('ex-surface-pp').textContent = players > 0 ? `${surfacePP} m²` : '—';
+
+  // ── Durée détail ─────────────────────────────────
+  // "6 × 4 min = 24.0 min"  /  "5 × 1 min = 5.0 min"
+  const workLabel = workSec > 0
+    ? `${workMin}min${workSec}s`
+    : `${workMin} min`;
+  const travailFormula = `${series} × ${workLabel} = ${activeTime.toFixed(1)} min`;
+  const recupFormula   = series > 1
+    ? `${series - 1} × ${recovery} min = ${passiveTime.toFixed(1)} min`
+    : `0 récup`;
+  const totalLabel     = `${totalTime.toFixed(1)} min`;
+
+  const elTravail = document.getElementById('ex-duree-travail');
+  const elRecup   = document.getElementById('ex-duree-recup');
+  if (elTravail) elTravail.textContent = travailFormula;
+  if (elRecup)   elRecup.textContent   = recupFormula;
+  document.getElementById('ex-total-time').textContent = totalLabel;
+
+  // ── Meta (densité, ratio, actif, passif) ──────────
+  document.getElementById('ex-density').textContent    = density;
+  document.getElementById('ex-tr-ratio').textContent   = trRatio;
+  document.getElementById('ex-active-time').textContent  = formatMin(activeTime);
+  document.getElementById('ex-passive-time').textContent = formatMin(passiveTime);
+
+  // ── UA cards ─────────────────────────────────────
+  const elA    = document.getElementById('ex-srpe-a');
+  const elB    = document.getElementById('ex-srpe-b');
+  const subB   = document.getElementById('ex-srpe-b-sub');
+  const elFinal = document.getElementById('ex-srpe');
+  const cardA  = document.getElementById('ex-ua-card-a');
+  const cardB  = document.getElementById('ex-ua-card-b');
+
+  if (elA) elA.textContent = srpeA;
+  if (elB) elB.textContent = srpeB;
+  if (subB) subB.textContent = `RPE ${rpe} × ${totalTime.toFixed(1)}min`;
+  if (elFinal) elFinal.textContent = `${srpe} UA`;
+
+  // Selection state — sync radio + card highlight
+  const radioA = document.getElementById('ex-method-radio-a');
+  const radioB = document.getElementById('ex-method-radio-b');
+  if (radioA) radioA.checked = (method === 'A');
+  if (radioB) radioB.checked = (method === 'B');
+  if (cardA) cardA.classList.toggle('selected', method === 'A');
+  if (cardB) cardB.classList.toggle('selected', method === 'B');
+
+  // AI feedback
+  aiExerciseFeedback({ surface, surfacePP: parseFloat(surfacePP), players, recovery, density: parseFloat(density), srpe });
+}
+
+function updateRpeDisplay() {
+  const rpe = parseInt(document.getElementById('ex-rpe')?.value || 6);
+  const labels = ['', 'Repos total', 'Très facile', 'Facile', 'Assez facile', 'Modéré', 'Soutenu', 'Dur', 'Très dur', 'Extrême', 'Maximum'];
+  const colors = ['', '#64748b','#22c55e','#84cc16','#a3e635','#eab308','#f97316','#f97316','#ef4444','#dc2626','#7f1d1d'];
+  const badge = document.getElementById('ex-rpe-value');
+  if (badge) { badge.textContent = rpe; badge.style.background = colors[rpe] || '#3b82f6'; }
+  const labelEl = document.getElementById('ex-rpe-label');
+  if (labelEl) labelEl.textContent = labels[rpe] || '';
+  recalcExercise();
+}
+
+function aiExerciseFeedback({ surface, surfacePP, players, recovery, density, srpe }) {
+  const fb = document.getElementById('ex-ai-feedback');
+  if (!fb) return;
+  const s = APP.data.settings;
+  const msgs = [];
+
+  if (surfacePP < s.surfaceMin) msgs.push({ type: 'warning', text: `⚠️ Surface/joueur trop petite (${surfacePP} m² < ${s.surfaceMin} m²). Risque de sur-stimulation et blessures.` });
+  if (surfacePP > s.surfaceMax) msgs.push({ type: 'info', text: `ℹ️ Surface/joueur élevée (${surfacePP} m² > ${s.surfaceMax} m²). Stimulus sprint intense — vérifier la phase du microcycle.` });
+  if (recovery < 1 && density > 0.85) msgs.push({ type: 'warning', text: `⚠️ Temps de récupération très court (${recovery} min) — densité élevée. Adapter si séance de résistance.` });
+  if (srpe > 800) msgs.push({ type: 'warning', text: `⚠️ Charge interne élevée (${srpe} UA) pour un seul exercice. Surveiller la charge totale de séance.` });
+
+  if (msgs.length === 0) {
+    fb.classList.add('hidden'); return;
+  }
+  fb.className = 'ai-feedback-box';
+  fb.innerHTML = msgs.map(m => `<div>${m.text}</div>`).join('<hr style="border-color:var(--border);margin:.5rem 0;">');
+  fb.classList.remove('hidden');
+}
+
+function getExerciseFormData() {
+  const workMin = parseFloat(document.getElementById('ex-work-min')?.value || 4);
+  const workSec = parseFloat(document.getElementById('ex-work-sec')?.value || 0);
+  const workTotalMin = workMin + workSec / 60;
+  const series = parseInt(document.getElementById('ex-series')?.value || 4);
+  const recovery = parseFloat(document.getElementById('ex-recovery')?.value || 2);
+  const activeTime = series * workTotalMin;
+  const passiveTime = (series - 1) * recovery;
+  const totalTime = activeTime + passiveTime;
+  const L = parseFloat(document.getElementById('ex-length')?.value || 30);
+  const W = parseFloat(document.getElementById('ex-width')?.value || 20);
+  const players = parseInt(document.getElementById('ex-players')?.value || 8);
+  const rpe = parseInt(document.getElementById('ex-rpe')?.value || 6);
+  const surface = L * W;
+  const uaMethod = document.getElementById('ex-ua-method')?.value || 'A';
+  const srpeA = Math.round(activeTime * rpe);
+  const srpeB = Math.round(totalTime * rpe);
+  const srpe = uaMethod === 'A' ? srpeA : srpeB;
+
+  return {
+    id: APP.currentExerciseId || uid(),
+    name: document.getElementById('ex-name')?.value.trim() || 'Exercice sans nom',
+    theme: document.getElementById('ex-theme')?.value || '',
+    intensity: parseInt(document.getElementById('ex-intensity')?.value || 5),
+    terrain: { length: L, width: W, surface, surfacePerPlayer: players > 0 ? +(surface/players).toFixed(1) : 0 },
+    players: {
+      active: players,
+      gk: parseInt(document.getElementById('ex-gk')?.value || 0),
+      appuis: parseInt(document.getElementById('ex-appuis')?.value || 0),
+      jokers: parseInt(document.getElementById('ex-jokers')?.value || 0)
+    },
+    timing: { workMin, workSec, workTotalMin, series, recovery, activeTime, passiveTime, totalTime },
+    rpe, srpe, srpeA, srpeB, uaMethod,
+    density: totalTime > 0 ? +(activeTime/totalTime).toFixed(2) : 0,
+    trRatio: recovery > 0 ? +(workTotalMin/recovery).toFixed(2) : null,
+    description: document.getElementById('ex-description')?.value.trim() || '',
+    favorite: false,
+    createdAt: new Date().toISOString()
+  };
+}
+
+function saveExercise() {
+  const ex = getExerciseFormData();
+  const idx = APP.data.exercises.findIndex(e => e.id === ex.id);
+  if (idx >= 0) {
+    ex.favorite = APP.data.exercises[idx].favorite;
+    APP.data.exercises[idx] = ex;
+    showToast('Exercice mis à jour ✓');
+  } else {
+    APP.data.exercises.push(ex);
+    showToast('Exercice sauvegardé ✓');
+  }
+  APP.currentExerciseId = ex.id;
+  saveAll(); syncToJsonBin('exercises');
+  renderExercisesList();
+}
+
+function saveExerciseAsTemplate() {
+  const ex = getExerciseFormData();
+  ex.id = uid();
+  APP.data.templates.exercises.push({ ...ex, savedAt: new Date().toISOString() });
+  saveAll();
+  showToast('Template d\'exercice sauvegardé ✓');
+  refreshTemplates();
+}
+
+function resetExerciseForm() {
+  document.getElementById('ex-id').value = '';
+  document.getElementById('ex-name').value = '';
+  document.getElementById('ex-length').value = 30;
+  document.getElementById('ex-width').value = 20;
+  document.getElementById('ex-players').value = 8;
+  document.getElementById('ex-gk').value = 0;
+  document.getElementById('ex-appuis').value = 0;
+  document.getElementById('ex-jokers').value = 0;
+  document.getElementById('ex-work-min').value = 4;
+  document.getElementById('ex-work-sec').value = 0;
+  document.getElementById('ex-series').value = 4;
+  document.getElementById('ex-recovery').value = 2;
+  document.getElementById('ex-rpe').value = 6;
+  document.getElementById('ex-description').value = '';
+  document.getElementById('ex-ai-feedback').classList.add('hidden');
+  // Reset UA method to B (UA Réelle) by default
+  document.getElementById('ex-ua-method').value = 'B';
+  const radioB = document.getElementById('ex-method-radio-b');
+  if (radioB) radioB.checked = true;
+  APP.currentExerciseId = null;
+  document.getElementById('exercise-form-title').textContent = 'Créer un exercice';
+  updateRpeDisplay();
+  recalcExercise();
+}
+
+function loadExerciseToForm(ex) {
+  APP.currentExerciseId = ex.id;
+  document.getElementById('exercise-form-title').textContent = 'Modifier l\'exercice';
+  document.getElementById('ex-name').value = ex.name;
+  document.getElementById('ex-theme').value = ex.theme;
+  document.getElementById('ex-intensity').value = ex.intensity;
+  document.getElementById('ex-length').value = ex.terrain.length;
+  document.getElementById('ex-width').value = ex.terrain.width;
+  document.getElementById('ex-players').value = ex.players.active;
+  document.getElementById('ex-gk').value = ex.players.gk;
+  document.getElementById('ex-appuis').value = ex.players.appuis;
+  document.getElementById('ex-jokers').value = ex.players.jokers;
+  document.getElementById('ex-work-min').value = ex.timing.workMin;
+  document.getElementById('ex-work-sec').value = ex.timing.workSec;
+  document.getElementById('ex-series').value = ex.timing.series;
+  document.getElementById('ex-recovery').value = ex.timing.recovery;
+  document.getElementById('ex-rpe').value = ex.rpe;
+  document.getElementById('ex-description').value = ex.description;
+  // Restaurer la méthode UA
+  const method = ex.uaMethod || 'B';
+  document.getElementById('ex-ua-method').value = method;
+  const radioA = document.getElementById('ex-method-radio-a');
+  const radioB2 = document.getElementById('ex-method-radio-b');
+  if (radioA) radioA.checked = (method === 'A');
+  if (radioB2) radioB2.checked = (method === 'B');
+  updateRpeDisplay();
+  recalcExercise();
+  navigateTo('exercises');
+}
+
+function renderExercisesList() {
+  const container = document.getElementById('exercises-list');
+  if (!container) return;
+  const q = (document.getElementById('exercise-search')?.value || '').toLowerCase();
+  const exs = APP.data.exercises.filter(e =>
+    e.name.toLowerCase().includes(q) ||
+    e.theme.toLowerCase().includes(q)
+  ).sort((a,b) => (b.favorite?1:0) - (a.favorite?1:0));
+
+  if (exs.length === 0) {
+    container.innerHTML = '<div class="empty-state"><i class="fas fa-dumbbell"></i><p>Aucun exercice.</p></div>';
+    return;
+  }
+  container.innerHTML = exs.map(ex => `
+    <div class="exercise-item" data-id="${ex.id}">
+      <div class="item-info">
+        <div class="item-name">${ex.name}</div>
+        <div class="item-meta">
+          ${ex.theme} · ${ex.terrain.surface} m² · ${formatMin(ex.timing.totalTime)} · ${ex.timing.series} séries
+        </div>
+      </div>
+      <div class="item-load">${ex.srpe} UA</div>
+      <div class="item-actions">
+        <button class="fav-btn ${ex.favorite?'active':''}" data-id="${ex.id}" title="Favori"><i class="fas fa-star"></i></button>
+        <button class="add-to-session-btn" data-id="${ex.id}" title="Ajouter à la séance"><i class="fas fa-plus"></i></button>
+        <button class="edit-btn" data-id="${ex.id}" title="Modifier"><i class="fas fa-edit"></i></button>
+        <button class="delete-btn" data-id="${ex.id}" title="Supprimer"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); const ex = APP.data.exercises.find(x => x.id === btn.dataset.id); if(ex) loadExerciseToForm(ex); });
+  });
+  container.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); if(confirm('Supprimer cet exercice ?')) { APP.data.exercises = APP.data.exercises.filter(x => x.id !== btn.dataset.id); saveAll(); renderExercisesList(); showToast('Exercice supprimé','warning'); } });
+  });
+  container.querySelectorAll('.fav-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); const ex = APP.data.exercises.find(x => x.id === btn.dataset.id); if(ex) { ex.favorite = !ex.favorite; saveAll(); renderExercisesList(); } });
+  });
+  container.querySelectorAll('.add-to-session-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); const ex = APP.data.exercises.find(x => x.id === btn.dataset.id); if(ex) addExerciseToSession(ex); });
+  });
+}
+
+/* ============================================
+   MODULE : SESSION BUILDER
+   ============================================ */
+function initSessionBuilder() {
+  document.getElementById('session-date').value = today();
+  document.getElementById('new-session-btn').addEventListener('click', newSession);
+  document.getElementById('save-session-btn').addEventListener('click', saveSession);
+  document.getElementById('save-session-as-template-btn').addEventListener('click', saveSessionAsTemplate);
+  document.getElementById('export-session-pdf-direct').addEventListener('click', () => exportSessionPDF(APP.currentSessionId || 'current'));
+  document.getElementById('add-exercise-to-session-btn').addEventListener('click', openPickExerciseModal);
+  document.getElementById('add-from-library-btn').addEventListener('click', () => { openPickExerciseModal('library'); });
+  document.getElementById('open-sessions-list-btn').addEventListener('click', openSessionsListModal);
+  document.getElementById('session-from-template-btn').addEventListener('click', openSessionTemplatesModal);
+  document.getElementById('add-custom-theme-btn').addEventListener('click', () => openModal('modal-custom-theme'));
+  document.getElementById('confirm-custom-theme').addEventListener('click', addCustomTheme);
+
+  newSession();
+}
+
+function newSession() {
+  APP.currentSessionId = null;
+  APP.currentSession = {
+    id: null, date: today(), category: 'Senior', players: 18, gk: 2, appuis: 0, jokers: 0,
+    md: 'MD+3', theme: '', objective: '', exercises: []
+  };
+  document.getElementById('session-id').value = '';
+  document.getElementById('session-date').value = today();
+  document.getElementById('session-theme').value = '';
+  document.getElementById('session-objective').value = '';
+  renderThemeGrid();
+  renderSessionExercises();
+  updateSessionSummary();
+}
+
+function addExerciseToSession(ex) {
+  if (!APP.currentSession) newSession();
+  APP.currentSession.exercises.push({ ...ex, sessionExId: uid() });
+  renderSessionExercises();
+  updateSessionSummary();
+  closeModal('modal-pick-exercise');
+  showToast(`"${ex.name}" ajouté à la séance`);
+}
+
+function renderSessionExercises() {
+  const list = document.getElementById('session-exercises-list');
+  if (!list) return;
+  const exs = APP.currentSession?.exercises || [];
+  document.getElementById('ex-count').textContent = exs.length;
+  if (exs.length === 0) {
+    list.innerHTML = '<div class="empty-state"><i class="fas fa-dumbbell"></i><p>Aucun exercice. Ajoutez-en un.</p></div>';
+    return;
+  }
+  list.innerHTML = exs.map((ex, i) => `
+    <div class="session-exercise-item" draggable="true" data-idx="${i}">
+      <i class="fas fa-grip-vertical sei-handle"></i>
+      <div class="sei-info">
+        <div class="sei-name">${i+1}. ${ex.name}</div>
+        <div class="sei-meta">${ex.theme} · ${formatMin(ex.timing.totalTime)} · ${ex.timing.series} × ${ex.timing.workTotalMin.toFixed(1)} min · RPE ${ex.rpe}</div>
+      </div>
+      <div class="sei-load">${ex.srpe} UA</div>
+      <button class="sei-remove" data-idx="${i}" title="Retirer"><i class="fas fa-times"></i></button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.sei-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      APP.currentSession.exercises.splice(parseInt(btn.dataset.idx), 1);
+      renderSessionExercises(); updateSessionSummary();
+    });
+  });
+  initDragDrop();
+}
+
+function initDragDrop() {
+  const items = document.querySelectorAll('.session-exercise-item');
+  let dragIdx = null;
+  items.forEach(item => {
+    item.addEventListener('dragstart', () => { dragIdx = parseInt(item.dataset.idx); item.classList.add('dragging'); });
+    item.addEventListener('dragend', () => item.classList.remove('dragging'));
+    item.addEventListener('dragover', e => { e.preventDefault(); });
+    item.addEventListener('drop', () => {
+      const targetIdx = parseInt(item.dataset.idx);
+      if (dragIdx === null || dragIdx === targetIdx) return;
+      const arr = APP.currentSession.exercises;
+      const [moved] = arr.splice(dragIdx, 1);
+      arr.splice(targetIdx, 0, moved);
+      renderSessionExercises(); updateSessionSummary();
+    });
+  });
+}
+
+function updateSessionSummary() {
+  const exs = APP.currentSession?.exercises || [];
+  const totalTime = exs.reduce((s, e) => s + e.timing.totalTime, 0);
+  const totalLoad = exs.reduce((s, e) => s + e.srpe, 0);
+  document.getElementById('summary-time').textContent = formatMin(totalTime);
+  document.getElementById('summary-load').textContent = `${totalLoad} UA`;
+  document.getElementById('summary-count').textContent = exs.length;
+}
+
+function getSessionFormData() {
+  return {
+    date: document.getElementById('session-date').value,
+    category: document.getElementById('session-category').value,
+    players: parseInt(document.getElementById('session-players').value),
+    gk: parseInt(document.getElementById('session-gk').value),
+    appuis: parseInt(document.getElementById('session-appuis').value),
+    jokers: parseInt(document.getElementById('session-jokers').value),
+    md: document.getElementById('session-md').value,
+    theme: document.getElementById('session-theme').value,
+    objective: document.getElementById('session-objective').value
+  };
+}
+
+function saveSession() {
+  const form = getSessionFormData();
+  const exs = APP.currentSession?.exercises || [];
+  if (!form.date) { showToast('Veuillez indiquer une date.','error'); return; }
+  const totalLoad = exs.reduce((s,e) => s + e.srpe, 0);
+  const totalTime = exs.reduce((s,e) => s + e.timing.totalTime, 0);
+  const session = {
+    id: APP.currentSessionId || uid(),
+    ...form, exercises: exs, totalLoad, totalTime,
+    createdAt: new Date().toISOString()
+  };
+  const idx = APP.data.sessions.findIndex(s => s.id === session.id);
+  if (idx >= 0) APP.data.sessions[idx] = session; else APP.data.sessions.push(session);
+  APP.currentSessionId = session.id;
+  document.getElementById('session-id').value = session.id;
+  saveAll(); syncToJsonBin('sessions');
+  showToast('Séance sauvegardée ✓');
+  addSessionEvent(session);
+  refreshDashboard();
+}
+
+function addSessionEvent(session) {
+  // Auto-add to calendar
+  const existing = APP.data.events.find(e => e.linkedSessionId === session.id);
+  if (!existing) {
+    APP.data.events.push({
+      id: uid(), type: 'session', title: `🏃 ${session.theme || 'Séance'} (${session.md})`,
+      start: session.date, end: session.date,
+      linkedSessionId: session.id, notes: session.objective
+    });
+    saveAll();
+    if (APP.calendar) APP.calendar.refetchEvents();
+  }
+}
+
+function saveSessionAsTemplate() {
+  const form = getSessionFormData();
+  const exs = APP.currentSession?.exercises || [];
+  const tpl = {
+    id: uid(), ...form, exercises: exs,
+    totalLoad: exs.reduce((s,e)=>s+e.srpe,0),
+    totalTime: exs.reduce((s,e)=>s+e.timing.totalTime,0),
+    savedAt: new Date().toISOString()
+  };
+  APP.data.templates.sessions.push(tpl);
+  saveAll();
+  showToast('Template de séance sauvegardé ✓');
+  refreshTemplates();
+}
+
+function openPickExerciseModal(mode) {
+  const savedList = document.getElementById('pick-saved-list');
+  const tplList = document.getElementById('pick-templates-list');
+  if (savedList) {
+    savedList.innerHTML = APP.data.exercises.length ? APP.data.exercises.map(ex =>
+      `<div class="pick-item" data-id="${ex.id}">
+        <div><div class="item-name">${ex.name}</div><div class="pick-item-meta">${ex.theme} · ${formatMin(ex.timing.totalTime)} · ${ex.srpe} UA</div></div>
+        <button class="btn-primary btn-sm">Ajouter</button>
+      </div>`
+    ).join('') : '<p class="no-data-msg">Aucun exercice sauvegardé.</p>';
+    savedList.querySelectorAll('.pick-item').forEach(item => {
+      item.querySelector('button')?.addEventListener('click', () => {
+        const ex = APP.data.exercises.find(e => e.id === item.dataset.id);
+        if (ex) addExerciseToSession({ ...ex });
+      });
+    });
+  }
+  if (tplList) {
+    tplList.innerHTML = APP.data.templates.exercises.length ? APP.data.templates.exercises.map(ex =>
+      `<div class="pick-item" data-id="${ex.id}">
+        <div><div class="item-name">${ex.name}</div><div class="pick-item-meta">${ex.theme} · ${formatMin(ex.timing.totalTime)} · ${ex.srpe} UA</div></div>
+        <button class="btn-primary btn-sm">Ajouter</button>
+      </div>`
+    ).join('') : '<p class="no-data-msg">Aucun template d\'exercice.</p>';
+    tplList.querySelectorAll('.pick-item').forEach(item => {
+      item.querySelector('button')?.addEventListener('click', () => {
+        const ex = APP.data.templates.exercises.find(e => e.id === item.dataset.id);
+        if (ex) addExerciseToSession({ ...ex, id: uid(), sessionExId: uid() });
+      });
+    });
+  }
+  if (mode === 'library') {
+    document.querySelectorAll('#modal-pick-exercise .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#modal-pick-exercise .tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector('#modal-pick-exercise [data-tab="pick-templates"]')?.classList.add('active');
+    document.getElementById('pick-templates')?.classList.add('active');
+  }
+  openModal('modal-pick-exercise');
+}
+
+function openSessionsListModal() {
+  const container = document.getElementById('sessions-list-modal');
+  if (!container) return;
+  const sessions = [...APP.data.sessions].sort((a,b) => b.date.localeCompare(a.date));
+  if (sessions.length === 0) {
+    container.innerHTML = '<p class="no-data-msg">Aucune séance sauvegardée.</p>';
+  } else {
+    container.innerHTML = sessions.map(s =>
+      `<div class="session-list-item" data-id="${s.id}">
+        <div class="item-info">
+          <div class="item-name">${s.date} — ${s.theme || 'Séance'} (${s.md})</div>
+          <div class="item-meta">${s.exercises.length} exercices · ${formatMin(s.totalTime)} · ${s.totalLoad} UA</div>
+        </div>
+        <div class="item-actions">
+          <button class="edit-btn" data-id="${s.id}" title="Charger"><i class="fas fa-edit"></i></button>
+          <button class="delete-btn" data-id="${s.id}" title="Supprimer"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>`
+    ).join('');
+    container.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => { loadSessionToBuilder(btn.dataset.id); closeModal('modal-sessions-list'); });
+    });
+    container.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Supprimer cette séance ?')) {
+          APP.data.sessions = APP.data.sessions.filter(s => s.id !== btn.dataset.id);
+          APP.data.events = APP.data.events.filter(e => e.linkedSessionId !== btn.dataset.id);
+          saveAll(); openSessionsListModal();
+          refreshDashboard();
+          showToast('Séance supprimée', 'warning');
+        }
+      });
+    });
+  }
+  openModal('modal-sessions-list');
+}
+
+function loadSessionToBuilder(id) {
+  const session = APP.data.sessions.find(s => s.id === id);
+  if (!session) return;
+  APP.currentSessionId = session.id;
+  APP.currentSession = { ...session };
+  document.getElementById('session-id').value = session.id;
+  document.getElementById('session-date').value = session.date;
+  document.getElementById('session-category').value = session.category;
+  document.getElementById('session-players').value = session.players;
+  document.getElementById('session-gk').value = session.gk;
+  document.getElementById('session-appuis').value = session.appuis;
+  document.getElementById('session-jokers').value = session.jokers;
+  document.getElementById('session-md').value = session.md;
+  document.getElementById('session-theme').value = session.theme;
+  document.getElementById('session-objective').value = session.objective || '';
+  renderThemeGrid();
+  renderSessionExercises();
+  updateSessionSummary();
+}
+
+function openSessionTemplatesModal() {
+  // Reuse templates section
+  navigateTo('templates');
+  document.querySelector('[data-tab="tpl-sessions"]')?.click();
+}
+
+function addCustomTheme() {
+  const name = document.getElementById('custom-theme-name')?.value.trim();
+  if (!name) return;
+  if (!APP.data.settings.customThemes) APP.data.settings.customThemes = [];
+  if (!APP.data.settings.customThemes.includes(name)) {
+    APP.data.settings.customThemes.push(name);
+    saveAll(); initThemeSelect();
+    showToast(`Thème "${name}" ajouté ✓`);
+  }
+  document.getElementById('custom-theme-name').value = '';
+  closeModal('modal-custom-theme');
+}
+
+/* ============================================
+   MODULE : DASHBOARD
+   ============================================ */
+function refreshDashboard() {
+  const sessions = APP.data.sessions;
+  const matches = APP.data.events.filter(e => e.type === 'match');
+  const { start: wStart, end: wEnd } = getWeekRange();
+  const weekSessions = sessions.filter(s => s.date >= wStart && s.date <= wEnd);
+  const weekLoad = weekSessions.reduce((s,x) => s + x.totalLoad, 0);
+  const now = new Date();
+  const monthStr = now.toISOString().slice(0,7);
+  const monthLoad = sessions.filter(s => s.date.startsWith(monthStr)).reduce((s,x) => s + x.totalLoad, 0);
+  const { acute, chronic, acr } = calcACR();
+
+  document.getElementById('kpi-sessions').textContent = sessions.length;
+  document.getElementById('kpi-matches').textContent = matches.length;
+  document.getElementById('kpi-players').textContent = APP.data.settings.squadSize;
+  document.getElementById('kpi-weekly').textContent = `${weekLoad} UA`;
+  document.getElementById('kpi-monthly').textContent = `${monthLoad} UA`;
+  document.getElementById('kpi-acr').textContent = acr ? acr.toFixed(2) : '—';
+  updateACRIndicator(acr);
+
+  renderCharts();
+  renderAIAlerts();
+  renderMicrocycleView();
+  document.getElementById('club-display').textContent = APP.data.settings.clubName;
+  document.getElementById('club-display').style.display = APP.data.settings.clubName ? '' : 'none';
+}
+
+function calcACR(date = new Date()) {
+  const sessions = APP.data.sessions;
+  const d = new Date(date);
+  const d7 = new Date(d); d7.setDate(d.getDate() - 7);
+  const d28 = new Date(d); d28.setDate(d.getDate() - 28);
+  const fmt = dt => dt.toISOString().split('T')[0];
+
+  const acute7 = sessions.filter(s => s.date > fmt(d7) && s.date <= fmt(d));
+  const chronic28 = sessions.filter(s => s.date > fmt(d28) && s.date <= fmt(d));
+
+  const acuteLoad = acute7.length > 0 ? acute7.reduce((s,x)=>s+x.totalLoad,0) / 7 : 0;
+  const chronicLoad = chronic28.length > 0 ? chronic28.reduce((s,x)=>s+x.totalLoad,0) / 28 : 0;
+  const acr = chronicLoad > 0 ? +(acuteLoad / chronicLoad).toFixed(3) : null;
+
+  return { acute: +acuteLoad.toFixed(1), chronic: +chronicLoad.toFixed(1), acr };
+}
+
+function updateACRIndicator(acr) {
+  const icon = document.getElementById('acr-icon');
+  const badge = document.getElementById('acr-badge');
+  const s = APP.data.settings;
+  if (!acr) { if(badge) badge.className = 'acr-badge'; return; }
+  if (acr < 0.8) { icon?.classList.replace('green','orange'); badge && (badge.className='acr-badge orange',badge.textContent='Bas'); }
+  else if (acr <= s.acrOptMax) { icon?.classList.replace('orange','green'); badge && (badge.className='acr-badge green',badge.textContent='Optimal'); }
+  else if (acr <= s.acrMax) { icon?.classList.replace('green','orange'); badge && (badge.className='acr-badge orange',badge.textContent='Élevé'); }
+  else { icon?.classList.replace('orange','red'); icon?.classList.replace('green','red'); badge && (badge.className='acr-badge red',badge.textContent='Danger'); }
+}
+
+function renderAIAlerts() {
+  const container = document.getElementById('ai-alerts-list');
+  if (!container) return;
+  const { acr } = calcACR();
+  const s = APP.data.settings;
+  const alerts = [];
+
+  if (acr && acr > s.acrMax) alerts.push({ type:'red', icon:'fa-exclamation-triangle', msg:`ACR à ${acr.toFixed(2)} — Zone rouge ! Risque élevé de blessure. Réduire la charge immédiatement.` });
+  else if (acr && acr > s.acrOptMax) alerts.push({ type:'orange', icon:'fa-exclamation-circle', msg:`ACR à ${acr.toFixed(2)} — Zone orange. Surveiller la charge cette semaine.` });
+  else if (acr && acr >= 0.8) alerts.push({ type:'green', icon:'fa-check-circle', msg:`ACR à ${acr.toFixed(2)} — Zone optimale (0.8–${s.acrOptMax}). Continue !` });
+  else if (acr && acr < 0.8) alerts.push({ type:'orange', icon:'fa-arrow-down', msg:`ACR bas (${acr.toFixed(2)}) — Sous-charge potentielle. Envisager d'augmenter la charge.` });
+
+  const { start: wStart, end: wEnd } = getWeekRange();
+  const weekSessions = APP.data.sessions.filter(s => s.date >= wStart && s.date <= wEnd);
+  if (weekSessions.length === 0) alerts.push({ type:'orange', icon:'fa-calendar-times', msg:'Aucune séance cette semaine. Vérifiez le planning.' });
+  if (weekSessions.length > 5) alerts.push({ type:'orange', icon:'fa-battery-full', msg:`${weekSessions.length} séances cette semaine — microcycle chargé. Surveiller la récupération.` });
+
+  const { monotony } = calcMonotonyStrain();
+  if (monotony > 2) alerts.push({ type:'red', icon:'fa-chart-line', msg:`Monotonie élevée (${monotony.toFixed(2)}) — Varier les charges pour éviter la stagnation.` });
+
+  const badge = document.getElementById('ai-badge');
+  const countEl = document.getElementById('ai-count');
+  const urgentCount = alerts.filter(a => a.type !== 'green').length;
+  if (urgentCount > 0) { badge?.classList.remove('hidden'); if(countEl) countEl.textContent = urgentCount; }
+  else badge?.classList.add('hidden');
+
+  if (alerts.length === 0) { container.innerHTML = '<p class="no-data-msg">Aucune alerte active.</p>'; return; }
+  container.innerHTML = alerts.map(a =>
+    `<div class="alert-item ${a.type}"><i class="fas ${a.icon}"></i><span>${a.msg}</span></div>`
+  ).join('');
+}
+
+function calcMonotonyStrain(days = 7) {
+  const now = new Date();
+  const loads = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now); d.setDate(now.getDate() - i);
+    const dateStr = d.toISOString().split('T')[0];
+    const dayLoad = APP.data.sessions.filter(s => s.date === dateStr).reduce((s,x)=>s+x.totalLoad,0);
+    loads.push(dayLoad);
+  }
+  const mean = loads.reduce((a,b)=>a+b,0)/loads.length;
+  const stddev = Math.sqrt(loads.reduce((a,b)=>a+(b-mean)**2,0)/loads.length);
+  const monotony = stddev > 0 ? +(mean/stddev).toFixed(2) : 0;
+  const strain = +(mean*days*monotony).toFixed(0);
+  return { monotony, strain };
+}
+
+function renderMicrocycleView() {
+  const container = document.getElementById('microcycle-view');
+  if (!container) return;
+  const { start } = getWeekRange();
+  const days = ['L','M','M','J','V','S','D'];
+  const html = `<div class="microcycle-days">` +
+    days.map((d, i) => {
+      const date = new Date(start); date.setDate(date.getDate() + i);
+      const dateStr = date.toISOString().split('T')[0];
+      const daySessions = APP.data.sessions.filter(s => s.date === dateStr);
+      const dayEvents = APP.data.events.filter(e => e.start === dateStr);
+      const dayLoad = daySessions.reduce((s,x)=>s+x.totalLoad,0);
+      const isMatch = dayEvents.some(e => e.type === 'match');
+      const isToday = dateStr === today();
+      const cls = isToday ? 'mc-day today' : isMatch ? 'mc-day has-match' : daySessions.length > 0 ? 'mc-day has-session' : 'mc-day';
+      return `<div class="${cls}">
+        <span class="mc-day-name">${d}</span>
+        <span class="mc-day-load">${dayLoad > 0 ? dayLoad+' UA' : isMatch ? '⚽' : '—'}</span>
+      </div>`;
+    }).join('') + '</div>';
+  container.innerHTML = html;
+}
+
+/* ============================================
+   MODULE : CHARTS
+   ============================================ */
+function renderCharts() {
+  renderWeeklyChart();
+  renderACRChart();
+  renderThemesChart();
+  renderMonthlyChart();
+}
+
+function destroyChart(id) {
+  if (APP.charts[id]) { APP.charts[id].destroy(); delete APP.charts[id]; }
+}
+
+function renderWeeklyChart() {
+  destroyChart('weekly');
+  const ctx = document.getElementById('chart-weekly');
+  if (!ctx) return;
+  const weeks = getLastNWeeks(parseInt(document.getElementById('weekly-range')?.value || 8));
+  const labels = weeks.map(w => w.label);
+  const loads = weeks.map(w => APP.data.sessions.filter(s => s.date >= w.start && s.date <= w.end).reduce((s,x)=>s+x.totalLoad,0));
+  APP.charts.weekly = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Charge (UA)', data: loads, backgroundColor: 'rgba(59,130,246,.7)', borderColor: '#3b82f6', borderWidth: 2, borderRadius: 4 }] },
+    options: darkChartOptions('Charge hebdomadaire (UA)')
+  });
+  document.getElementById('weekly-range')?.addEventListener('change', renderWeeklyChart);
+}
+
+function renderACRChart() {
+  destroyChart('acr');
+  const ctx = document.getElementById('chart-acr');
+  if (!ctx) return;
+  const weeks = getLastNWeeks(8);
+  const labels = weeks.map(w => w.label);
+  const acrVals = weeks.map(w => {
+    const d = new Date(w.end);
+    return calcACR(d).acr;
+  });
+  const s = APP.data.settings;
+  APP.charts.acr = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'ACR', data: acrVals, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.1)', tension: .4, fill: true, pointRadius: 4, pointBackgroundColor: '#3b82f6' },
+        { label: 'Seuil orange', data: labels.map(()=>s.acrOptMax), borderColor: '#f97316', borderDash: [5,5], pointRadius: 0, fill: false },
+        { label: 'Seuil rouge', data: labels.map(()=>s.acrMax), borderColor: '#ef4444', borderDash: [5,5], pointRadius: 0, fill: false }
+      ]
+    },
+    options: darkChartOptions('Ratio ACR')
+  });
+}
+
+function renderThemesChart() {
+  destroyChart('themes');
+  const ctx = document.getElementById('chart-themes');
+  if (!ctx) return;
+  const counts = {};
+  APP.data.sessions.forEach(s => { counts[s.theme] = (counts[s.theme]||0) + 1; });
+  const labels = Object.keys(counts);
+  const data = Object.values(counts);
+  if (labels.length === 0) return;
+  APP.charts.themes = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: CHART_COLORS.slice(0, labels.length), borderWidth: 0 }] },
+    options: { ...darkChartOptions(), plugins: { legend: { position: 'right', labels: { color: '#8892ab', font: { size: 11 } } } } }
+  });
+}
+
+function renderMonthlyChart() {
+  destroyChart('monthly');
+  const ctx = document.getElementById('chart-monthly');
+  if (!ctx) return;
+  const months = getLastNMonths(6);
+  const labels = months.map(m => m.label);
+  const loads = months.map(m => APP.data.sessions.filter(s => s.date.startsWith(m.key)).reduce((s,x)=>s+x.totalLoad,0));
+  APP.charts.monthly = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Charge (UA)', data: loads, backgroundColor: 'rgba(20,184,166,.7)', borderColor: '#14b8a6', borderWidth: 2, borderRadius: 4 }] },
+    options: darkChartOptions('Charge mensuelle (UA)')
+  });
+}
+
+const CHART_COLORS = ['#3b82f6','#22c55e','#f97316','#a855f7','#14b8a6','#ef4444','#eab308','#6366f1','#ec4899','#84cc16','#06b6d4','#f59e0b'];
+
+function darkChartOptions(yTitle = '') {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e2535', titleColor: '#e8ecf4', bodyColor: '#8892ab', borderColor: '#2a3349', borderWidth: 1 } },
+    scales: {
+      x: { grid: { color: '#2a3349' }, ticks: { color: '#8892ab', font: { size: 11 } } },
+      y: { grid: { color: '#2a3349' }, ticks: { color: '#8892ab', font: { size: 11 } }, title: { display: !!yTitle, text: yTitle, color: '#8892ab', font: { size: 10 } } }
+    }
+  };
+}
+
+function getLastNWeeks(n) {
+  const weeks = [];
+  const now = new Date();
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(now); d.setDate(now.getDate() - i * 7);
+    const { start, end } = getWeekRange(d);
+    const label = new Date(start).toLocaleDateString('fr-BE', { day:'2-digit', month:'short' });
+    weeks.push({ start, end, label });
+  }
+  return weeks;
+}
+
+function getLastNMonths(n) {
+  const months = [];
+  const now = new Date();
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = d.toISOString().slice(0,7);
+    const label = d.toLocaleDateString('fr-BE', { month:'short', year:'2-digit' });
+    months.push({ key, label });
+  }
+  return months;
+}
+
+/* ============================================
+   MODULE : LOAD ANALYSIS
+   ============================================ */
+function refreshLoadAnalysis() {
+  const { acute, chronic, acr } = calcACR();
+  const { monotony, strain } = calcMonotonyStrain();
+
+  document.getElementById('acute-load').textContent = acute || '—';
+  document.getElementById('chronic-load').textContent = chronic || '—';
+  document.getElementById('acr-metric').textContent = acr ? acr.toFixed(2) : '—';
+  document.getElementById('monotony-metric').textContent = monotony || '—';
+  document.getElementById('strain-metric').textContent = strain || '—';
+
+  // Color ACR metric
+  const acrEl = document.getElementById('acr-metric');
+  const s = APP.data.settings;
+  if (acr) {
+    acrEl.className = 'metric-value ' + (acr > s.acrMax ? 'red' : acr > s.acrOptMax ? 'orange' : acr >= 0.8 ? 'green' : 'orange');
+  }
+
+  renderAnnualChart();
+  renderThemesLoadChart();
+  renderTimeDistChart();
+}
+
+function renderAnnualChart() {
+  destroyChart('annual');
+  const ctx = document.getElementById('chart-annual');
+  if (!ctx) return;
+  const mode = document.getElementById('annual-view')?.value || 'week';
+  let labels, loads;
+  if (mode === 'week') {
+    const weeks = getLastNWeeks(20);
+    labels = weeks.map(w => w.label);
+    loads = weeks.map(w => APP.data.sessions.filter(s => s.date >= w.start && s.date <= w.end).reduce((s,x)=>s+x.totalLoad,0));
+  } else {
+    const months = getLastNMonths(12);
+    labels = months.map(m => m.label);
+    loads = months.map(m => APP.data.sessions.filter(s => s.date.startsWith(m.key)).reduce((s,x)=>s+x.totalLoad,0));
+  }
+  APP.charts.annual = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Charge (UA)', data: loads, backgroundColor: 'rgba(59,130,246,.7)', borderColor: '#3b82f6', borderWidth: 1, borderRadius: 3 }] },
+    options: { ...darkChartOptions('UA'), maintainAspectRatio: false }
+  });
+  document.getElementById('annual-view')?.addEventListener('change', refreshLoadAnalysis);
+}
+
+function renderThemesLoadChart() {
+  destroyChart('themes-load');
+  const ctx = document.getElementById('chart-themes-load');
+  if (!ctx) return;
+  const counts = {};
+  APP.data.sessions.forEach(s => { counts[s.theme] = (counts[s.theme]||0) + 1; });
+  const labels = Object.keys(counts);
+  if (!labels.length) return;
+  APP.charts['themes-load'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: Object.values(counts), backgroundColor: CHART_COLORS, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#8892ab', font: { size: 10 } } } } }
+  });
+}
+
+function renderTimeDistChart() {
+  destroyChart('time-dist');
+  const ctx = document.getElementById('chart-time-dist');
+  if (!ctx) return;
+  const themes = {};
+  APP.data.sessions.forEach(s => {
+    const t = s.theme || 'Autre';
+    themes[t] = (themes[t]||0) + s.totalTime;
+  });
+  const labels = Object.keys(themes);
+  if (!labels.length) return;
+  APP.charts['time-dist'] = new Chart(ctx, {
+    type: 'polarArea',
+    data: { labels, datasets: [{ data: Object.values(themes).map(v=>+v.toFixed(1)), backgroundColor: CHART_COLORS.map(c=>c+'bb'), borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#8892ab', font: { size: 10 } } } }, scales: { r: { ticks: { color: '#8892ab', font: { size: 9 } }, grid: { color: '#2a3349' } } } }
+  });
+}
+
+/* ============================================
+   MODULE : PREP ANALYSIS
+   ============================================ */
+function initPrepAnalysis() {
+  document.getElementById('add-planned-btn').addEventListener('click', () => openModal('modal-planned'));
+  document.getElementById('save-planned-btn').addEventListener('click', savePlanned);
+}
+
+function savePlanned() {
+  const week = document.getElementById('planned-week')?.value;
+  const load = parseFloat(document.getElementById('planned-load')?.value || 0);
+  const notes = document.getElementById('planned-notes')?.value || '';
+  const intensity = parseFloat(document.getElementById('planned-intensity')?.value || 80);
+  if (!week || !load) { showToast('Semaine et charge requises.','error'); return; }
+  const existing = APP.data.planned.findIndex(p => p.week === week);
+  const entry = { id: uid(), week, plannedLoad: load, notes, intensity, createdAt: new Date().toISOString() };
+  if (existing >= 0) APP.data.planned[existing] = { ...APP.data.planned[existing], ...entry };
+  else APP.data.planned.push(entry);
+  saveAll(); refreshPrepTable();
+  document.getElementById('planned-week').value = '';
+  document.getElementById('planned-load').value = '';
+  document.getElementById('planned-notes').value = '';
+  closeModal('modal-planned');
+  showToast('Objectif PP sauvegardé ✓');
+}
+
+function refreshPrepTable() {
+  const tbody = document.getElementById('prep-table-body');
+  const emptyMsg = document.getElementById('prep-empty');
+  if (!tbody) return;
+  const weeks = [...APP.data.planned].sort((a,b) => a.week.localeCompare(b.week));
+
+  if (weeks.length === 0) {
+    tbody.innerHTML = '';
+    emptyMsg && (emptyMsg.style.display = 'block');
+    return;
+  }
+  emptyMsg && (emptyMsg.style.display = 'none');
+  tbody.innerHTML = weeks.map(p => {
+    const wStart = p.week.replace('W','') + '-1'; // Approximate
+    // Find week range from week string (YYYY-Www)
+    const [year, weekNum] = p.week.split('-W').map(Number);
+    const jan4 = new Date(year, 0, 4);
+    const startDay = new Date(jan4);
+    startDay.setDate(jan4.getDate() - (jan4.getDay() || 7) + 1 + (weekNum - 1) * 7);
+    const endDay = new Date(startDay); endDay.setDate(startDay.getDate() + 6);
+    const start = startDay.toISOString().split('T')[0];
+    const end = endDay.toISOString().split('T')[0];
+    const realized = APP.data.sessions.filter(s => s.date >= start && s.date <= end).reduce((s,x)=>s+x.totalLoad,0);
+    const ecart = p.plannedLoad > 0 ? Math.round((realized - p.plannedLoad) / p.plannedLoad * 100) : 0;
+    const status = realized === 0 ? 'neutral' : Math.abs(ecart) <= 10 ? 'green' : Math.abs(ecart) <= 20 ? 'orange' : 'red';
+    const statusLabel = realized === 0 ? '⏳ En attente' : status === 'green' ? '✅ Conforme' : status === 'orange' ? '⚠️ Écart modéré' : '❌ Écart important';
+    return `<tr>
+      <td>${p.week}</td>
+      <td>${start} → ${end}</td>
+      <td><strong>${p.plannedLoad} UA</strong></td>
+      <td><strong>${realized} UA</strong></td>
+      <td>${ecart > 0 ? '+' : ''}${ecart}%</td>
+      <td><span class="status-chip ${status}">${statusLabel}</span></td>
+      <td>
+        <button class="btn-ghost btn-sm del-planned" data-id="${p.id}" title="Supprimer"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('.del-planned').forEach(btn => {
+    btn.addEventListener('click', () => {
+      APP.data.planned = APP.data.planned.filter(p => p.id !== btn.dataset.id);
+      saveAll(); refreshPrepTable();
+    });
+  });
+}
+
+/* ============================================
+   MODULE : CALENDRIER
+   ============================================ */
+function initCalendar() {
+  if (APP.calendar) return; // Already initialized
+  const container = document.getElementById('fullcalendar-container');
+  if (!container || !window.FullCalendar) return;
+
+  APP.calendar = new FullCalendar.Calendar(container, {
+    initialView: 'dayGridMonth',
+    locale: 'fr',
+    firstDay: 1,
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+    },
+    editable: true,
+    droppable: true,
+    eventStartEditable: true,
+    eventDurationEditable: false,
+    height: 'auto',
+    events: buildCalendarEvents,
+    eventClick: handleEventClick,
+    dateClick: handleDateClick,
+    eventDrop: handleEventDrop,
+    eventClassNames: info => [`event-${info.event.extendedProps.type || 'session'}`]
+  });
+  APP.calendar.render();
+
+  // Add event button via header-right (already in toolbar)
+  document.getElementById('save-event-btn').addEventListener('click', saveCalendarEvent);
+  document.getElementById('delete-event-btn').addEventListener('click', deleteCalendarEvent);
+}
+
+function buildCalendarEvents(fetchInfo, successCb) {
+  const events = APP.data.events.map(e => ({
+    id: e.id, title: e.title, start: e.start, end: e.end,
+    extendedProps: { type: e.type, linkedSessionId: e.linkedSessionId, notes: e.notes }
+  }));
+  // Also add sessions as events if not already there
+  APP.data.sessions.forEach(s => {
+    if (!APP.data.events.find(e => e.linkedSessionId === s.id)) {
+      events.push({
+        id: 'auto_' + s.id,
+        title: `🏃 ${s.theme || 'Séance'} (${s.md})`,
+        start: s.date,
+        extendedProps: { type: 'session', linkedSessionId: s.id }
+      });
+    }
+  });
+  successCb(events);
+}
+
+function handleEventClick(info) {
+  const ev = APP.data.events.find(e => e.id === info.event.id);
+  if (!ev) return;
+  APP.editingEventId = ev.id;
+  document.getElementById('modal-event-title').textContent = 'Modifier événement';
+  document.getElementById('event-type').value = ev.type;
+  document.getElementById('event-title').value = ev.title;
+  document.getElementById('event-start').value = ev.start;
+  document.getElementById('event-end').value = ev.end || '';
+  document.getElementById('event-notes').value = ev.notes || '';
+  document.getElementById('event-edit-id').value = ev.id;
+  document.getElementById('delete-event-btn').classList.remove('hidden');
+  openModal('modal-event');
+}
+
+function handleDateClick(info) {
+  APP.editingEventId = null;
+  document.getElementById('modal-event-title').textContent = 'Ajouter événement';
+  document.getElementById('event-type').value = 'session';
+  document.getElementById('event-title').value = '';
+  document.getElementById('event-start').value = info.dateStr;
+  document.getElementById('event-end').value = '';
+  document.getElementById('event-notes').value = '';
+  document.getElementById('event-edit-id').value = '';
+  document.getElementById('delete-event-btn').classList.add('hidden');
+  // Populate session link select
+  const sel = document.getElementById('event-session-link');
+  sel.innerHTML = '<option value="">— Aucune —</option>' +
+    APP.data.sessions.filter(s => s.date === info.dateStr).map(s =>
+      `<option value="${s.id}">${s.theme || 'Séance'} (${s.md})</option>`
+    ).join('');
+  openModal('modal-event');
+}
+
+function handleEventDrop(info) {
+  const ev = APP.data.events.find(e => e.id === info.event.id);
+  if (ev) {
+    ev.start = info.event.startStr;
+    ev.end = info.event.endStr || info.event.startStr;
+    if (ev.linkedSessionId) {
+      const session = APP.data.sessions.find(s => s.id === ev.linkedSessionId);
+      if (session) session.date = info.event.startStr;
+    }
+    saveAll();
+    showToast('Événement déplacé ✓');
+  }
+}
+
+function saveCalendarEvent() {
+  const id = document.getElementById('event-edit-id').value || uid();
+  const ev = {
+    id, type: document.getElementById('event-type').value,
+    title: document.getElementById('event-title').value || 'Événement',
+    start: document.getElementById('event-start').value,
+    end: document.getElementById('event-end').value || document.getElementById('event-start').value,
+    notes: document.getElementById('event-notes').value,
+    linkedSessionId: document.getElementById('event-session-link').value || null
+  };
+  const idx = APP.data.events.findIndex(e => e.id === id);
+  if (idx >= 0) APP.data.events[idx] = ev; else APP.data.events.push(ev);
+  saveAll();
+  APP.calendar?.refetchEvents();
+  closeModal('modal-event');
+  showToast('Événement sauvegardé ✓');
+}
+
+function deleteCalendarEvent() {
+  const id = document.getElementById('event-edit-id').value;
+  if (!id || !confirm('Supprimer cet événement ?')) return;
+  APP.data.events = APP.data.events.filter(e => e.id !== id);
+  saveAll();
+  APP.calendar?.refetchEvents();
+  closeModal('modal-event');
+  showToast('Événement supprimé', 'warning');
+}
+
+/* ============================================
+   MODULE : TEMPLATES
+   ============================================ */
+function refreshTemplates() {
+  renderExerciseTemplates();
+  renderSessionTemplates();
+  renderMicrocycleTemplates();
+  document.getElementById('tpl-search')?.addEventListener('input', () => { renderExerciseTemplates(); renderSessionTemplates(); });
+  document.getElementById('tpl-filter-theme')?.addEventListener('change', renderExerciseTemplates);
+  document.getElementById('save-microcycle-btn')?.addEventListener('click', saveMicycleTemplate);
+}
+
+function renderExerciseTemplates() {
+  const grid = document.getElementById('tpl-exercises-grid');
+  if (!grid) return;
+  const q = (document.getElementById('tpl-search')?.value || '').toLowerCase();
+  const theme = document.getElementById('tpl-filter-theme')?.value || '';
+  const items = APP.data.templates.exercises.filter(e =>
+    (e.name.toLowerCase().includes(q) || e.theme.toLowerCase().includes(q)) &&
+    (!theme || e.theme === theme)
+  );
+  if (items.length === 0) { grid.innerHTML = '<div class="empty-state"><i class="fas fa-layer-group"></i><p>Aucun template d\'exercice.</p></div>'; return; }
+  grid.innerHTML = items.map(ex => `
+    <div class="template-card ${ex.favorite?'favorite':''}">
+      <div class="tpl-name">${ex.name}</div>
+      <div class="tpl-meta">
+        <span class="tpl-tag">${ex.theme}</span>
+        <span>${ex.timing?.series} séries × ${ex.timing?.workTotalMin?.toFixed(1)} min</span>
+        <span>${ex.terrain?.surface} m²</span>
+        <span><strong>${ex.srpe} UA</strong></span>
+      </div>
+      <div class="tpl-actions">
+        <button class="use-tpl-btn" data-id="${ex.id}"><i class="fas fa-plus"></i> Utiliser</button>
+        <button class="dup-tpl-btn" data-id="${ex.id}"><i class="fas fa-copy"></i> Dupliquer</button>
+        <button class="fav-tpl-btn ${ex.favorite?'active':''}" data-id="${ex.id}"><i class="fas fa-star"></i></button>
+        <button class="del-tpl" data-id="${ex.id}"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.use-tpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ex = APP.data.templates.exercises.find(e => e.id === btn.dataset.id);
+      if (ex) { loadExerciseToForm({ ...ex }); showToast('Template chargé ✓'); }
+    });
+  });
+  grid.querySelectorAll('.dup-tpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ex = APP.data.templates.exercises.find(e => e.id === btn.dataset.id);
+      if (ex) { APP.data.templates.exercises.push({ ...ex, id: uid(), name: ex.name + ' (copie)' }); saveAll(); renderExerciseTemplates(); }
+    });
+  });
+  grid.querySelectorAll('.fav-tpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ex = APP.data.templates.exercises.find(e => e.id === btn.dataset.id);
+      if (ex) { ex.favorite = !ex.favorite; saveAll(); renderExerciseTemplates(); }
+    });
+  });
+  grid.querySelectorAll('.del-tpl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (confirm('Supprimer ce template ?')) {
+        APP.data.templates.exercises = APP.data.templates.exercises.filter(e => e.id !== btn.dataset.id);
+        saveAll(); renderExerciseTemplates();
+      }
+    });
+  });
+}
+
+function renderSessionTemplates() {
+  const grid = document.getElementById('tpl-sessions-grid');
+  if (!grid) return;
+  const q = (document.getElementById('tpl-search')?.value || '').toLowerCase();
+  const items = APP.data.templates.sessions.filter(s => s.theme?.toLowerCase().includes(q) || (s.date||'').includes(q));
+  if (items.length === 0) { grid.innerHTML = '<div class="empty-state"><i class="fas fa-layer-group"></i><p>Aucun template de séance.</p></div>'; return; }
+  grid.innerHTML = items.map(s => `
+    <div class="template-card">
+      <div class="tpl-name">${s.theme || 'Séance'} (${s.md})</div>
+      <div class="tpl-meta">
+        <span>${s.exercises.length} exercices</span>
+        <span>${formatMin(s.totalTime)}</span>
+        <span><strong>${s.totalLoad} UA</strong></span>
+      </div>
+      <div class="tpl-actions">
+        <button class="use-session-tpl" data-id="${s.id}"><i class="fas fa-plus"></i> Charger</button>
+        <button class="del-tpl" data-id="${s.id}"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.use-session-tpl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tpl = APP.data.templates.sessions.find(s => s.id === btn.dataset.id);
+      if (tpl) {
+        APP.currentSession = { ...tpl, id: null, exercises: [...tpl.exercises] };
+        APP.currentSessionId = null;
+        navigateTo('session-builder');
+        renderSessionExercises(); updateSessionSummary();
+        showToast('Template de séance chargé ✓');
+      }
+    });
+  });
+  grid.querySelectorAll('.del-tpl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (confirm('Supprimer ce template ?')) {
+        APP.data.templates.sessions = APP.data.templates.sessions.filter(s => s.id !== btn.dataset.id);
+        saveAll(); renderSessionTemplates();
+      }
+    });
+  });
+}
+
+function renderMicrocycleTemplates() {
+  const grid = document.getElementById('tpl-microcycles-grid');
+  if (!grid) return;
+  const items = APP.data.templates.microcycles || [];
+  if (items.length === 0) { grid.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-week"></i><p>Aucun template de microcycle.</p></div>'; return; }
+  grid.innerHTML = items.map(mc => `
+    <div class="template-card">
+      <div class="tpl-name">${mc.name}</div>
+      <div class="tpl-meta"><span class="tpl-tag">${mc.type}</span></div>
+      <div class="tpl-actions">
+        <button class="del-tpl" data-id="${mc.id}"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.del-tpl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      APP.data.templates.microcycles = APP.data.templates.microcycles.filter(m => m.id !== btn.dataset.id);
+      saveAll(); renderMicrocycleTemplates();
+    });
+  });
+}
+
+function saveMicycleTemplate() {
+  const name = document.getElementById('mc-name')?.value.trim();
+  const type = document.getElementById('mc-type')?.value;
+  if (!name) { showToast('Veuillez nommer le microcycle.','error'); return; }
+  if (!APP.data.templates.microcycles) APP.data.templates.microcycles = [];
+  APP.data.templates.microcycles.push({ id: uid(), name, type, savedAt: new Date().toISOString() });
+  saveAll(); renderMicrocycleTemplates();
+  document.getElementById('mc-name').value = '';
+  showToast('Microcycle sauvegardé ✓');
+}
+
+/* ============================================
+   MODULE : EXPORT PDF
+   ============================================ */
+function populateExportSelects() {
+  const sel = document.getElementById('export-session-select');
+  if (!sel) return;
+  const sessions = [...APP.data.sessions].sort((a,b) => b.date.localeCompare(a.date));
+  sel.innerHTML = '<option value="">-- Choisir une séance --</option>' +
+    sessions.map(s => `<option value="${s.id}">${s.date} — ${s.theme || 'Séance'} (${s.md})</option>`).join('');
+
+  document.getElementById('export-week').value = '';
+  document.getElementById('export-month').value = new Date().toISOString().slice(0,7);
+}
+
+function initExport() {
+  document.getElementById('export-session-btn').addEventListener('click', () => {
+    const id = document.getElementById('export-session-select').value;
+    if (!id) { showToast('Sélectionnez une séance.','error'); return; }
+    exportSessionPDF(id);
+  });
+  document.getElementById('export-weekly-btn').addEventListener('click', () => {
+    const week = document.getElementById('export-week').value;
+    if (!week) { showToast('Sélectionnez une semaine.','error'); return; }
+    exportWeeklyPDF(week);
+  });
+  document.getElementById('export-monthly-btn').addEventListener('click', () => {
+    const month = document.getElementById('export-month').value;
+    if (!month) { showToast('Sélectionnez un mois.','error'); return; }
+    exportMonthlyPDF(month);
+  });
+  document.getElementById('export-annual-btn').addEventListener('click', () => {
+    exportAnnualPDF(document.getElementById('export-season').value);
+  });
+}
+
+function getPDF() { return new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }); }
+
+function pdfHeader(doc, title, sub = '') {
+  const club = APP.data.settings.clubName || 'Football Load Planner Pro';
+  doc.setFillColor(15, 17, 23);
+  doc.rect(0, 0, 210, 40, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text(title, 14, 18);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.setTextColor(136, 146, 171);
+  doc.text(`${club} · ${sub}`, 14, 26);
+  doc.text(`Généré le ${new Date().toLocaleDateString('fr-BE')}`, 14, 32);
+  doc.setTextColor(0,0,0);
+}
+
+function exportSessionPDF(sessionId) {
+  const session = sessionId === 'current'
+    ? { ...APP.currentSession, exercises: APP.currentSession?.exercises || [] }
+    : APP.data.sessions.find(s => s.id === sessionId);
+  if (!session) { showToast('Séance introuvable.','error'); return; }
+
+  const doc = getPDF();
+  pdfHeader(doc, `Séance — ${session.theme || 'Sans thème'}`, `${session.date} · ${session.md}`);
+  doc.setFontSize(10); doc.setTextColor(50,50,50);
+  let y = 48;
+  doc.setFont('helvetica','bold'); doc.text('Informations générales', 14, y); y += 6;
+  doc.setFont('helvetica','normal');
+  const info = [
+    ['Catégorie', session.category], ['Effectif', session.players],
+    ['Gardiens', session.gk], ['MD', session.md],
+    ['Thème', session.theme], ['Objectif', session.objective || '—'],
+    ['Temps total', formatMin(session.totalTime || 0)], ['Charge totale', `${session.totalLoad || 0} UA sRPE`]
+  ];
+  doc.autoTable({ startY: y, head: [], body: info.map(r=>[r[0], String(r[1])]),
+    styles: { fontSize: 9, cellPadding: 2 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 40 } },
+    margin: { left: 14, right: 14 }, theme: 'plain' });
+  y = doc.lastAutoTable.finalY + 8;
+
+  if (session.exercises?.length > 0) {
+    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text('Exercices', 14, y); y += 4;
+    const rows = session.exercises.map((ex, i) => [
+      i+1, ex.name, ex.theme,
+      `${ex.terrain?.surface} m²`, `${ex.terrain?.surfacePerPlayer} m²/j`,
+      `${ex.timing?.series} × ${ex.timing?.workTotalMin?.toFixed(1)} min`,
+      ex.timing?.recovery + ' min', `RPE ${ex.rpe}`, `${ex.srpe} UA`
+    ]);
+    doc.autoTable({
+      startY: y,
+      head: [['#','Exercice','Thème','Surface','S/joueur','Séries×Tps','Récup.','RPE','sRPE']],
+      body: rows,
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [59,130,246], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [245,247,250] },
+      margin: { left: 14, right: 14 }
+    });
+    y = doc.lastAutoTable.finalY + 8;
+    session.exercises.forEach((ex, i) => {
+      if (ex.description) {
+        doc.setFont('helvetica','bold'); doc.setFontSize(8);
+        doc.text(`${i+1}. ${ex.name} — Consignes :`, 14, y); y += 4;
+        doc.setFont('helvetica','normal');
+        const lines = doc.splitTextToSize(ex.description, 182);
+        doc.text(lines, 14, y); y += lines.length * 4 + 3;
+      }
+    });
+  }
+
+  doc.save(`Seance_${session.date}_${session.theme||'Sans_theme'}.pdf`);
+  showToast('PDF généré ✓');
+}
+
+function exportWeeklyPDF(weekStr) {
+  const [year, weekNum] = weekStr.split('-W').map(Number);
+  const jan4 = new Date(year, 0, 4);
+  const startDay = new Date(jan4); startDay.setDate(jan4.getDate() - (jan4.getDay()||7) + 1 + (weekNum-1)*7);
+  const endDay = new Date(startDay); endDay.setDate(startDay.getDate() + 6);
+  const start = startDay.toISOString().split('T')[0];
+  const end = endDay.toISOString().split('T')[0];
+  const sessions = APP.data.sessions.filter(s => s.date >= start && s.date <= end);
+  const totalLoad = sessions.reduce((s,x)=>s+x.totalLoad,0);
+  const totalTime = sessions.reduce((s,x)=>s+x.totalTime,0);
+  const { acute, chronic, acr } = calcACR(endDay);
+  const doc = getPDF();
+  pdfHeader(doc, `Rapport Hebdomadaire — Semaine ${weekNum} ${year}`, `${start} → ${end}`);
+  let y = 48;
+  doc.autoTable({
+    startY: y,
+    head: [['Métrique','Valeur']],
+    body: [
+      ['Séances',''+sessions.length], ['Charge totale',`${totalLoad} UA`], ['Temps total',formatMin(totalTime)],
+      ['Charge aiguë (7j)',`${acute} UA/j`], ['Charge chronique (28j)',`${chronic} UA/j`], ['ACR', acr ? acr.toFixed(2) : '—']
+    ],
+    styles: { fontSize: 9 }, headStyles: { fillColor: [59,130,246], textColor: 255 },
+    margin: { left: 14, right: 14 }, theme: 'striped'
+  });
+  y = doc.lastAutoTable.finalY + 8;
+  if (sessions.length > 0) {
+    doc.autoTable({
+      startY: y,
+      head: [['Date','Thème','MD','Exercices','Durée','Charge (UA)']],
+      body: sessions.map(s => [s.date, s.theme||'—', s.md, s.exercises.length, formatMin(s.totalTime), s.totalLoad]),
+      styles: { fontSize: 8 }, headStyles: { fillColor: [59,130,246], textColor: 255 },
+      alternateRowStyles: { fillColor: [245,247,250] }, margin: { left: 14, right: 14 }
+    });
+  }
+  doc.save(`Rapport_Hebdomadaire_S${weekNum}_${year}.pdf`);
+  showToast('PDF hebdomadaire généré ✓');
+}
+
+function exportMonthlyPDF(monthStr) {
+  const sessions = APP.data.sessions.filter(s => s.date.startsWith(monthStr));
+  const totalLoad = sessions.reduce((s,x)=>s+x.totalLoad,0);
+  const totalTime = sessions.reduce((s,x)=>s+x.totalTime,0);
+  const doc = getPDF();
+  pdfHeader(doc, `Rapport Mensuel — ${monthStr}`, `${sessions.length} séances`);
+  let y = 48;
+  doc.autoTable({
+    startY: y,
+    head: [['Date','Thème','MD','Joueurs','Durée','Charge (UA)']],
+    body: sessions.map(s => [s.date, s.theme||'—', s.md, s.players, formatMin(s.totalTime), s.totalLoad]),
+    styles: { fontSize: 8 }, headStyles: { fillColor: [59,130,246], textColor: 255 },
+    alternateRowStyles: { fillColor: [245,247,250] }, margin: { left: 14, right: 14 }
+  });
+  y = doc.lastAutoTable.finalY + 8;
+  doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text(`Total mois : ${sessions.length} séances · ${formatMin(totalTime)} · ${totalLoad} UA`, 14, y);
+  doc.save(`Rapport_Mensuel_${monthStr}.pdf`);
+  showToast('PDF mensuel généré ✓');
+}
+
+function exportAnnualPDF(season) {
+  const doc = getPDF();
+  pdfHeader(doc, `Rapport Annuel — Saison ${season}`, APP.data.settings.clubName);
+  const months = getLastNMonths(12);
+  let y = 48;
+  doc.autoTable({
+    startY: y,
+    head: [['Mois','Séances','Charge (UA)','Temps total']],
+    body: months.map(m => {
+      const sms = APP.data.sessions.filter(s => s.date.startsWith(m.key));
+      return [m.label, sms.length, sms.reduce((s,x)=>s+x.totalLoad,0), formatMin(sms.reduce((s,x)=>s+x.totalTime,0))];
+    }),
+    styles: { fontSize: 9 }, headStyles: { fillColor: [59,130,246], textColor: 255 },
+    alternateRowStyles: { fillColor: [245,247,250] }, margin: { left: 14, right: 14 }
+  });
+  doc.save(`Rapport_Annuel_${season}.pdf`);
+  showToast('PDF annuel généré ✓');
+}
+
+/* ============================================
+   MODULE : GLOSSAIRE
+   ============================================ */
+const GLOSSARY = {
+  rpe: {
+    title: 'RPE — Rating of Perceived Exertion',
+    content: `
+      <div class="glossary-term">
+        <h2>RPE — Perception de l'effort</h2>
+        <p>Le RPE (Échelle de Borg modifiée CR-10) est une mesure subjective de l'intensité perçue par le joueur après l'exercice ou la séance.</p>
+        <div class="formula">Échelle : 0 = Aucun effort → 10 = Effort maximal</div>
+        <p><strong>Comment l'utiliser :</strong> 30 minutes après la séance, demander au joueur : « Comment as-tu perçu l'effort de la séance ? » et noter de 0 à 10.</p>
+        <p><strong>Points clés :</strong> Le RPE est individuel et subjectif. Il permet de détecter les dysfonctionnements de récupération, les états de surcharge ou de sous-stimulation.</p>
+        <div class="zone-bar"><div class="z1">1-2 Repos</div><div class="z2">3-4 Facile</div><div class="z3">5-6 Modéré</div><div class="z4">7-8 Dur</div><div class="z5">9-10 Max</div></div>
+      </div>`
+  },
+  srpe: {
+    title: 'sRPE / UA — Calcul de charge',
+    content: `
+      <div class="glossary-term">
+        <h2>sRPE — Unités Arbitraires de charge</h2>
+        <p>Le sRPE (Foster, 1998) quantifie la charge interne d'une séance ou d'un exercice. Il est le produit d'une durée par le RPE perçu (0–10). Deux méthodes coexistent selon les clubs et les préparateurs physiques.</p>
+
+        <h3 style="margin-top:1rem;color:var(--blue);font-size:.95rem;">Méthode A — Temps de travail effectif</h3>
+        <div class="formula">UA = Temps actif (min) × RPE<br>= (Séries × Durée série) × RPE</div>
+        <p><strong>Exemple :</strong> 3 séries × 3 min = 9 min effectifs · RPE 8 → <strong>72 UA</strong></p>
+        <p>Logique : seul le temps où les joueurs sont réellement en action est pris en compte. La récupération n'engendre pas de charge. Adapté pour les exercices à intervalles avec récupérations longues.</p>
+
+        <h3 style="margin-top:1rem;color:var(--teal);font-size:.95rem;">Méthode B — Temps total de l'exercice</h3>
+        <div class="formula">UA = Temps total (min) × RPE<br>= (Temps actif + Temps passif) × RPE</div>
+        <p><strong>Exemple :</strong> 9 min travail + 2 min récup = 11 min totaux · RPE 8 → <strong>88 UA</strong></p>
+        <p>Logique : les temps de récupération contribuent à la charge globale (déplacements, concentration mentale, briefings). Adapté pour séances continues ou récupérations très courtes.</p>
+
+        <h3 style="margin-top:1rem;font-size:.9rem;color:var(--text-muted);">Quelle méthode choisir ?</h3>
+        <p>Le plus important est la <strong>cohérence</strong> : appliquer toujours la même méthode au sein d'un même club pour rendre les données comparables dans le temps. La méthode A tend à sous-estimer la charge réelle sur des séances longues ; la méthode B peut la surestimer sur des exercices très fractionnés.</p>
+      </div>`
+  },
+  'internal-load': {
+    title: 'Charge interne',
+    content: `
+      <div class="glossary-term">
+        <h2>Charge interne</h2>
+        <p>La charge interne est la réponse physiologique et psychologique du joueur à un stimulus d'entraînement. Elle représente ce que le corps "ressent" réellement.</p>
+        <p><strong>Indicateurs :</strong> sRPE, fréquence cardiaque, lactatémie, hormones de stress (cortisol).</p>
+        <p><strong>Dans cette app :</strong> Charge interne ≈ sRPE (méthode Foster) pour chaque exercice et chaque séance.</p>
+      </div>`
+  },
+  'external-load': {
+    title: 'Charge externe',
+    content: `
+      <div class="glossary-term">
+        <h2>Charge externe</h2>
+        <p>La charge externe est le stimulus objectif imposé au joueur, mesurable indépendamment de sa réponse physiologique.</p>
+        <p><strong>Indicateurs dans cette app :</strong></p>
+        <ul style="margin-left:1rem;line-height:1.8;font-size:.88rem;color:var(--text-muted)">
+          <li>Temps de travail (min)</li>
+          <li>Surface de jeu (m²)</li>
+          <li>Surface par joueur (m²/joueur)</li>
+          <li>Nombre de séries</li>
+          <li>Densité travail/récupération</li>
+        </ul>
+      </div>`
+  },
+  acr: {
+    title: 'ACR — Acute:Chronic Workload Ratio',
+    content: `
+      <div class="glossary-term">
+        <h2>ACR — Ratio Charge Aiguë / Charge Chronique</h2>
+        <p>L'ACR (Gabbett, 2016) est le ratio entre la charge des 7 derniers jours (aiguë) et la charge des 28 derniers jours (chronique). Il prédit le risque de blessure.</p>
+        <div class="formula">ACR = Charge 7 jours / Charge 28 jours<br>= (sRPE moyen/jour sur 7j) / (sRPE moyen/jour sur 28j)</div>
+        <div class="zone-bar"><div class="z1">&lt;0.8 Bas</div><div class="z3">0.8–1.3 OPTIMAL</div><div class="z4">1.3–1.5 Élevé</div><div class="z5">&gt;1.5 DANGER</div></div>
+        <p><strong>Zone optimale (0.8–1.3) :</strong> Risque de blessure le plus faible, performance optimale.</p>
+        <p><strong>Zone rouge (&gt;1.5) :</strong> Risque de blessure multiplié par 2 à 4. Réduire la charge immédiatement.</p>
+        <p><strong>Recommandation :</strong> Ne jamais augmenter la charge de plus de 10% par semaine.</p>
+      </div>`
+  },
+  monotony: {
+    title: 'Monotonie d\'entraînement',
+    content: `
+      <div class="glossary-term">
+        <h2>Monotonie</h2>
+        <p>La monotonie mesure la variabilité de la charge quotidienne. Une monotonie élevée indique des charges trop uniformes jour après jour, ce qui favorise la stagnation et la surmenage.</p>
+        <div class="formula">Monotonie = Charge moyenne quotidienne / Écart-type des charges quotidiennes</div>
+        <p><strong>Seuil :</strong> Monotonie &gt; 2 = signal d'alarme. Variez les intensités entre les séances.</p>
+      </div>`
+  },
+  strain: {
+    title: 'Strain (Tension)',
+    content: `
+      <div class="glossary-term">
+        <h2>Strain</h2>
+        <p>Le Strain est le produit de la charge hebdomadaire par la monotonie. Il quantifie le stress global accumulé sur une semaine.</p>
+        <div class="formula">Strain = Charge semaine × Monotonie</div>
+        <p>Un Strain élevé combiné à une monotonie élevée est un indicateur fort de risque de surentraînement.</p>
+      </div>`
+  },
+  density: {
+    title: 'Densité travail/récupération',
+    content: `
+      <div class="glossary-term">
+        <h2>Densité</h2>
+        <p>La densité est le ratio entre le temps de travail actif et le temps total de l'exercice (travail + récupération).</p>
+        <div class="formula">Densité = Temps actif / (Temps actif + Temps passif)</div>
+        <p><strong>Exemple :</strong> 4 min travail + 2 min récup × 4 séries → Densité = 16 / (16+6) = 0.73</p>
+        <p><strong>Interprétation :</strong> Plus la densité est proche de 1, plus l'exercice est intense et continu. Une densité faible (≤0.4) signifie beaucoup de récupération.</p>
+      </div>`
+  },
+  'surface-per-player': {
+    title: 'Surface par joueur',
+    content: `
+      <div class="glossary-term">
+        <h2>Surface par joueur (m²)</h2>
+        <p>La surface par joueur détermine l'espace disponible pour chaque joueur dans un exercice. C'est un indicateur clé de l'intensité du jeu et des distances parcourues.</p>
+        <div class="formula">Surface/joueur = Longueur × Largeur / Nombre de joueurs actifs</div>
+        <p><strong>Références indicatives :</strong></p>
+        <ul style="margin-left:1rem;line-height:1.8;font-size:.88rem;color:var(--text-muted)">
+          <li>&lt;25 m²/joueur — Très intense, nombreux contacts, pressing serré</li>
+          <li>25–75 m²/joueur — Jeu combiné, intensité moyenne</li>
+          <li>75–150 m²/joueur — Grands espaces, courses longues</li>
+          <li>&gt;150 m²/joueur — Sprints, jeu transitionnel</li>
+        </ul>
+      </div>`
+  },
+  'active-time': {
+    title: 'Temps actif',
+    content: `
+      <div class="glossary-term">
+        <h2>Temps actif</h2>
+        <p>Le temps actif représente la durée totale pendant laquelle les joueurs sont en action dans un exercice.</p>
+        <div class="formula">Temps actif = Nombre de séries × Durée d'une série</div>
+        <p>C'est le temps qui contribue directement à la charge de travail et à la fatigue.</p>
+      </div>`
+  },
+  'passive-time': {
+    title: 'Temps passif',
+    content: `
+      <div class="glossary-term">
+        <h2>Temps passif</h2>
+        <p>Le temps passif correspond à la récupération totale entre les séries d'un exercice.</p>
+        <div class="formula">Temps passif = (Séries - 1) × Temps de récupération</div>
+        <p>Un temps passif suffisant est essentiel pour maintenir la qualité du travail d'une série à l'autre.</p>
+      </div>`
+  }
+};
+
+function renderGlossary() {
+  const nav = document.getElementById('glossary-nav');
+  const content = document.getElementById('glossary-content');
+  const terms = Object.keys(GLOSSARY);
+  if (nav && !nav.innerHTML) {
+    nav.innerHTML = terms.map(k => `<li data-term="${k}">${GLOSSARY[k].title.split('—')[0].trim()}</li>`).join('');
+    nav.querySelectorAll('li').forEach(li => {
+      li.addEventListener('click', () => {
+        nav.querySelectorAll('li').forEach(l => l.classList.remove('active'));
+        li.classList.add('active');
+        if (content) content.innerHTML = GLOSSARY[li.dataset.term]?.content || '';
+      });
+    });
+    nav.querySelector('li')?.classList.add('active');
+    document.getElementById('glossary-search').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      nav.querySelectorAll('li').forEach(li => {
+        li.style.display = li.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+  }
+  if (content && !content.innerHTML) content.innerHTML = GLOSSARY[terms[0]]?.content || '';
+}
+
+/* ============================================
+   MODULE : PARAMÈTRES
+   ============================================ */
+function loadSettings() {
+  const s = APP.data.settings;
+  const j = APP.data.jsonbin;
+  ['club-name','main-category','squad-size','current-season','acr-opt-max','acr-max','surface-min','surface-max','min-recovery-hours'].forEach(id => {
+    const key = id.replace(/-([a-z])/g, (m,c) => c.toUpperCase());
+    const el = document.getElementById(id);
+    if (el && s[key] !== undefined) el.value = s[key];
+  });
+  if (j.key) document.getElementById('jsonbin-key').value = j.key;
+  if (j.exercises) document.getElementById('bin-exercises').value = j.exercises;
+  if (j.sessions) document.getElementById('bin-sessions').value = j.sessions;
+  if (j.matches) document.getElementById('bin-matches').value = j.matches;
+  if (j.templates) document.getElementById('bin-templates').value = j.templates;
+}
+
+function initSettings() {
+  document.getElementById('save-settings-btn').addEventListener('click', () => {
+    const s = APP.data.settings;
+    s.clubName = document.getElementById('club-name').value;
+    s.category = document.getElementById('main-category').value;
+    s.squadSize = parseInt(document.getElementById('squad-size').value);
+    s.season = document.getElementById('current-season').value;
+    s.acrOptMax = parseFloat(document.getElementById('acr-opt-max').value);
+    s.acrMax = parseFloat(document.getElementById('acr-max').value);
+    s.surfaceMin = parseFloat(document.getElementById('surface-min').value);
+    s.surfaceMax = parseFloat(document.getElementById('surface-max').value);
+    s.minRecoveryHours = parseFloat(document.getElementById('min-recovery-hours').value);
+    saveAll(); showToast('Paramètres sauvegardés ✓');
+    document.getElementById('club-display').textContent = s.clubName;
+  });
+
+  document.getElementById('save-jsonbin-btn').addEventListener('click', () => {
+    APP.data.jsonbin.key = document.getElementById('jsonbin-key').value;
+    APP.data.jsonbin.exercises = document.getElementById('bin-exercises').value;
+    APP.data.jsonbin.sessions = document.getElementById('bin-sessions').value;
+    APP.data.jsonbin.matches = document.getElementById('bin-matches').value;
+    APP.data.jsonbin.templates = document.getElementById('bin-templates').value;
+    saveAll(); showToast('Configuration JSONBin sauvegardée ✓');
+    updateSyncStatus('online');
+  });
+
+  document.getElementById('toggle-key-visibility').addEventListener('click', () => {
+    const input = document.getElementById('jsonbin-key');
+    const icon = document.getElementById('toggle-key-visibility').querySelector('i');
+    if (input.type === 'password') { input.type = 'text'; icon.classList.replace('fa-eye','fa-eye-slash'); }
+    else { input.type = 'password'; icon.classList.replace('fa-eye-slash','fa-eye'); }
+  });
+
+  document.getElementById('create-bins-btn').addEventListener('click', createJsonBins);
+  document.getElementById('sync-now-btn').addEventListener('click', () => {
+    ['exercises','sessions','matches','templates'].forEach(syncToJsonBin);
+  });
+
+  document.getElementById('export-data-btn').addEventListener('click', exportDataJSON);
+  document.getElementById('import-data-input').addEventListener('change', importDataJSON);
+  document.getElementById('reset-data-btn').addEventListener('click', () => {
+    if (confirm('ATTENTION : Cela supprimera TOUTES vos données. Confirmez ?')) {
+      localStorage.removeItem('flpp_data'); location.reload();
+    }
+  });
+}
+
+/* ============================================
+   MODULE : JSONBIN
+   ============================================ */
+const JSONBIN_BASE = 'https://api.jsonbin.io/v3';
+
+async function syncToJsonBin(collection) {
+  const key = APP.data.jsonbin.key;
+  const binId = APP.data.jsonbin[collection];
+  if (!key || !binId) return;
+  try {
+    updateSyncStatus('syncing');
+    const data = APP.data[collection] || [];
+    await fetch(`${JSONBIN_BASE}/b/${binId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': key },
+      body: JSON.stringify(data)
+    });
+    updateSyncStatus('online');
+  } catch(e) { updateSyncStatus('offline'); console.error('Sync error:', e); }
+}
+
+async function createJsonBins() {
+  const key = APP.data.jsonbin.key;
+  if (!key) { showToast('Clé API requise.','error'); return; }
+  const collections = ['exercises','sessions','matches','templates'];
+  showToast('Création des bins...','info');
+  for (const col of collections) {
+    try {
+      const res = await fetch(`${JSONBIN_BASE}/b`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': key, 'X-Bin-Name': `FLPP_${col}`, 'X-Bin-Private': 'true' },
+        body: JSON.stringify([])
+      });
+      const json = await res.json();
+      const binId = json.metadata?.id;
+      if (binId) {
+        APP.data.jsonbin[col] = binId;
+        const el = document.getElementById(`bin-${col}`);
+        if (el) el.value = binId;
+      }
+    } catch(e) { console.error(`Error creating bin for ${col}:`, e); }
+  }
+  saveAll(); showToast('Bins créés et configurés ✓');
+}
+
+async function syncFromJsonBin(collection) {
+  const key = APP.data.jsonbin.key;
+  const binId = APP.data.jsonbin[collection];
+  if (!key || !binId) return;
+  try {
+    const res = await fetch(`${JSONBIN_BASE}/b/${binId}/latest`, { headers: { 'X-Master-Key': key } });
+    const json = await res.json();
+    if (Array.isArray(json.record)) { APP.data[collection] = json.record; saveAll(); }
+  } catch(e) { console.error('Fetch error:', e); }
+}
+
+function updateSyncStatus(status) {
+  const el = document.getElementById('sync-status');
+  const lbl = document.getElementById('sync-label');
+  if (!el) return;
+  el.className = `sync-status ${status}`;
+  const labels = { online: 'Synced', offline: 'Local', syncing: 'Sync...' };
+  if (lbl) lbl.textContent = labels[status] || 'Local';
+}
+
+/* ============================================
+   IMPORT / EXPORT JSON
+   ============================================ */
+function exportDataJSON() {
+  const dataStr = JSON.stringify(APP.data, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `FLPP_backup_${today()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Données exportées ✓');
+}
+
+function importDataJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (confirm('Ceci remplacera toutes vos données actuelles. Continuer ?')) {
+        APP.data = { ...APP.data, ...imported };
+        saveAll(); location.reload();
+      }
+    } catch(err) { showToast('Fichier JSON invalide.','error'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================================
+   INIT
+   ============================================ */
+function init() {
+  loadAll();
+  initNavigation();
+  initTabs();
+  initExercises();
+  initSessionBuilder();
+  initPrepAnalysis();
+  initExport();
+  initSettings();
+  updateRpeDisplay();
+  renderThemeGrid();
+
+  // Populate theme select in exercises
+  const themeOptions = [...APP.themes, ...(APP.data.settings.customThemes||[])].map(t => `<option value="${t}">${t}</option>`).join('');
+  document.getElementById('ex-theme').innerHTML = themeOptions;
+
+  // Load settings into form
+  loadSettings();
+  document.getElementById('club-display').textContent = APP.data.settings.clubName || '';
+
+  // Initial render
+  refreshDashboard();
+  renderExercisesList();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
